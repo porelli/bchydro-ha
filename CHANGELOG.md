@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 - Energy sent to the grid, for net metering accounts: BC Hydro's hourly
   consumption answer already carried it as a GENERATION tier. It is recorded as
