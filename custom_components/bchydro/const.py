@@ -15,6 +15,10 @@ ACCOUNT_LIST_URL = f"{BASE_URL}/BCHCustomerPortal/web/profileContractAccounts.ht
 ACCOUNT_SELECT_URL = f"{BASE_URL}/BCHCustomerPortal/web/accountsOverview.html"
 CONSUMPTION_DATA_URL = f"{BASE_URL}/evportlet/web/consumption-data.html"
 GLOBAL_DATA_URL = f"{BASE_URL}/evportlet/web/global-data.html"
+# Peak Saver: the event timeline (server-rendered HTML) and the JSON with the
+# days an event's baseline was averaged from
+PEAK_SAVER_TIMELINE_URL = f"{BASE_URL}/BCHCustomerPortal/web/peak-saver-timeline.html"
+PEAK_SAVER_EVENT_INFO_URL = f"{BASE_URL}/BCHCustomerPortal/web/getPeakSaverEventInfo.html"
 
 # Configuration
 CONF_USERNAME = "username"
@@ -63,6 +67,7 @@ SENSOR_BILLING_PERIOD_START = "billing_period_start"
 SENSOR_DAYS_IN_BILLING_PERIOD = "days_in_billing_period"
 SENSOR_BILLING_PERCENTAGE = "billing_percentage"
 SENSOR_DATA_ARRIVAL_TIME = "data_arrival_time"
+SENSOR_PEAK_SAVER_RESULT = "peak_saver_result"
 
 # Attributes
 ATTR_ACCOUNT_ID = "account_id"

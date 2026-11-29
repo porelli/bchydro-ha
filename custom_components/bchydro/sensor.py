@@ -25,15 +25,12 @@ from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
-    ATTR_ACCOUNT_ID,
-    ATTR_ACCOUNT_NUMBER,
     ATTR_ACCOUNT_TYPE,
     ATTR_BILLING_END,
     ATTR_BILLING_START,
     ATTR_DAILY_CONSUMPTION,
     ATTR_DAYS_IN_BILLING_PERIOD,
     ATTR_LAST_UPDATE,
-    ATTR_PROFILE_ID,
     ATTR_RATE_CATEGORY,
     ATTR_RATE_GROUP,
     DOMAIN,
@@ -41,6 +38,7 @@ from .const import (
     PARALLEL_UPDATES,
     SENSOR_BILLING_PERCENTAGE,
     SENSOR_DATA_ARRIVAL_TIME,
+    SENSOR_PEAK_SAVER_RESULT,
     SENSOR_BILLING_PERIOD_START,
     SENSOR_CONSUMPTION_TO_DATE,
     SENSOR_COST_TO_DATE,
@@ -52,6 +50,7 @@ from .const import (
     SENSOR_YESTERDAY_COST,
 )
 from .coordinator import BCHydroDataUpdateCoordinator
+from .peak_saver import RECENT_EVENTS, household_events, public_event
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -129,6 +128,42 @@ def _parse_billing_date(date_str: str | None) -> datetime | None:
         return dt.replace(tzinfo=pacific_tz)
     except (ValueError, TypeError):
         return None
+
+
+#: Shown when the timeline was read but holds no household event, as for an
+#: account that is not enrolled in Peak Saver
+PEAK_SAVER_NOT_ENROLLED = "Not enrolled"
+
+
+def _peak_saver_state(data: dict[str, Any]) -> str | None:
+    """BC Hydro's verdict on the latest event, or why there is none.
+
+    Unknown until the timeline has been read once; "Not enrolled" when it was
+    read and has no household event.
+    """
+    peak_saver = data.get("peak_saver") or {}
+    latest = peak_saver.get("latest")
+    if latest:
+        status = latest.get("status")
+        return str(status) if status is not None else None
+    if "events" in peak_saver:
+        return PEAK_SAVER_NOT_ENROLLED
+    return None
+
+
+def _peak_saver_attributes(data: dict[str, Any]) -> dict[str, Any]:
+    """The latest Peak Saver event, its baseline days and recent results."""
+    peak_saver = data.get("peak_saver") or {}
+    latest = peak_saver.get("latest")
+    if not latest:
+        return {}
+    attrs = public_event(latest)
+    attrs.update(peak_saver.get("details") or {})
+    attrs["recent_events"] = [
+        public_event(event)
+        for event in household_events(peak_saver.get("events") or [])[:RECENT_EVENTS]
+    ]
+    return attrs
 
 
 SENSOR_TYPES: tuple[BCHydroSensorEntityDescription, ...] = (
@@ -295,6 +330,15 @@ SENSOR_TYPES: tuple[BCHydroSensorEntityDescription, ...] = (
             if key != "state"
         },
     ),
+    BCHydroSensorEntityDescription(
+        # BC Hydro's verdict on the latest Peak Saver event ("Successful",
+        # "Unsuccessful", "Cancelled"), with its reward, baseline and usage
+        key=SENSOR_PEAK_SAVER_RESULT,
+        translation_key="peak_saver_result",
+        icon="mdi:transmission-tower-export",
+        value_fn=_peak_saver_state,
+        attr_fn=_peak_saver_attributes,
+    ),
 )
 
 
@@ -357,13 +401,13 @@ class BCHydroSensor(CoordinatorEntity[BCHydroDataUpdateCoordinator], SensorEntit
         if self.entity_description.attr_fn:
             attrs = self.entity_description.attr_fn(self.coordinator.data)
 
-        # Add common attributes
+        # Add common attributes. The account number, BC Hydro's account id and
+        # the login (profile) name are left out: state attributes reach every
+        # HA user, the recorder, backups and voice/AI assistants, and these
+        # identify the customer to BC Hydro.
         profile = self.coordinator.data.get("profile", {})
         attrs.update(
             {
-                ATTR_ACCOUNT_ID: profile.get("evpAccountId"),
-                ATTR_ACCOUNT_NUMBER: profile.get("evpAccount"),
-                ATTR_PROFILE_ID: profile.get("evpProfileId"),
                 ATTR_ACCOUNT_TYPE: profile.get("accountType"),
                 ATTR_LAST_UPDATE: self.coordinator.last_update_success,
             }

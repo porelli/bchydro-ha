@@ -24,6 +24,7 @@ TO_REDACT = {
     "evpSlid",
     "evpProfileId",
     "evpCsrId",
+    "account_id",
 }
 
 

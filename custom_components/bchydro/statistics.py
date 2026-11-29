@@ -23,6 +23,11 @@ _LOGGER = logging.getLogger(__name__)
 
 STATISTIC_ID_ENERGY = f"{DOMAIN}:energy_consumption"
 STATISTIC_ID_COST = f"{DOMAIN}:energy_cost"
+#: Energy the meter sent back to the grid (net metering customers only)
+STATISTIC_ID_GENERATION = f"{DOMAIN}:energy_generation"
+
+#: Tier BC Hydro reports net-metered export under, in the consumption XML
+GENERATION_TIER = "GENERATION"
 
 
 class AccountStatistics(NamedTuple):
@@ -56,6 +61,15 @@ def account_statistics(suffix: str = "", label: str = "") -> AccountStatistics:
     return AccountStatistics(
         f"{STATISTIC_ID_ENERGY}_{suffix}", f"{STATISTIC_ID_COST}_{suffix}", label
     )
+
+
+def generation_statistic_id(stats: AccountStatistics = LEGACY_STATISTICS) -> str:
+    """Id of the statistic holding the energy an account sent to the grid.
+
+    Derived from the consumption id, so each account keeps its own (and the first
+    account gets the plain ``bchydro:energy_generation``).
+    """
+    return stats.energy_id.replace(STATISTIC_ID_ENERGY, STATISTIC_ID_GENERATION, 1)
 
 
 async def async_cleanup_future_statistics(
@@ -223,7 +237,7 @@ async def _clear_statistics(
 
     _LOGGER.info("Clearing existing BC Hydro statistics for fresh import")
     recorder.async_clear_statistics(
-        [stats.energy_id, stats.cost_id],
+        [stats.energy_id, stats.cost_id, generation_statistic_id(stats)],
         on_done=on_clear_done,
     )
 
@@ -464,6 +478,140 @@ def _merge_window(
     return energy_rows[first_change:], cost_rows[first_change:], True
 
 
+def _build_generation_metadata(
+    stats: AccountStatistics = LEGACY_STATISTICS,
+) -> StatisticMetaData:
+    """Build metadata for the energy-sent-to-the-grid statistic."""
+    named = f" ({stats.label})" if stats.label else ""
+    return {
+        "has_mean": False,
+        "has_sum": True,
+        "mean_type": StatisticMeanType.NONE,
+        "name": f"BC Hydro Energy Generation{named}",
+        "source": DOMAIN,
+        "statistic_id": generation_statistic_id(stats),
+        "unit_class": "energy",
+        "unit_of_measurement": UnitOfEnergy.KILO_WATT_HOUR,
+    }
+
+
+def _merge_series(
+    points: list[dict[str, Any]],
+    window_start: datetime,
+    stored: dict[datetime, StoredHour],
+    base: float,
+) -> tuple[list[StatisticData], bool]:
+    """Rebuild one statistic's hours from window_start on, from BC Hydro's data.
+
+    The single-statistic counterpart of _merge_window: ACTUAL readings win, an
+    hour BC Hydro no longer reports as ACTUAL keeps its recorded value, and the
+    rows returned start at the first hour that differs from what is recorded.
+
+    Returns:
+        (rows to write, whether anything differs from what is recorded)
+    """
+    fresh: dict[datetime, float] = {}
+    for point in points:
+        if point.get("quality") != "ACTUAL" or not point.get("date_time"):
+            continue
+        try:
+            start = (
+                datetime.fromisoformat(str(point["date_time"]))
+                .replace(minute=0, second=0, microsecond=0)
+                .astimezone(timezone.utc)
+            )
+        except ValueError:
+            continue
+        if start >= window_start:
+            fresh[start] = float(point.get("value") or 0)
+
+    rows: list[StatisticData] = []
+    total = base
+    first_change: int | None = None
+    for start in sorted(set(fresh) | set(stored)):
+        value = fresh[start] if start in fresh else stored[start].state
+        total += value
+        old = stored.get(start)
+        if first_change is None and (
+            old is None
+            or abs(old.state - value) > 1e-9
+            or abs(old.sum - total) > 1e-6
+        ):
+            first_change = len(rows)
+        rows.append(StatisticData(start=start, state=value, sum=total))
+    if first_change is None:
+        return [], False
+    return rows[first_change:], True
+
+
+async def _async_import_generation(
+    hass: HomeAssistant,
+    data: dict[str, Any],
+    stats: AccountStatistics,
+) -> None:
+    """Record the hourly energy the meter sent to the grid.
+
+    BC Hydro includes it in the same consumption response, as a GENERATION
+    tier, for net metering accounts; other accounts have no such tier and
+    nothing is written. Only hours from the last recorded one minus
+    REWRITE_DAYS are rebuilt, like consumption, so corrections are followed.
+    """
+    points = (data.get("tier_consumption") or {}).get(GENERATION_TIER)
+    if not points:
+        return
+
+    statistic_id = generation_statistic_id(stats)
+    last = await get_instance(hass).async_add_executor_job(
+        get_last_statistics, hass, 1, statistic_id, True, {"sum"}
+    )
+    last_rows = last.get(statistic_id) or []
+    if last_rows:
+        last_start = datetime.fromtimestamp(last_rows[0]["start"], tz=timezone.utc)
+        window_start = last_start - timedelta(days=REWRITE_DAYS)
+    else:
+        # Nothing recorded yet: start at the first hour BC Hydro sent
+        window_start = datetime.min.replace(tzinfo=timezone.utc)
+
+    stored: dict[datetime, StoredHour] = {}
+    base = 0.0
+    if last_rows:
+        rows = await get_instance(hass).async_add_executor_job(
+            statistics_during_period,
+            hass,
+            window_start - timedelta(days=3),
+            None,
+            {statistic_id},
+            "hour",
+            None,
+            {"state", "sum"},
+        )
+        before: float | None = None
+        for row in rows.get(statistic_id, []):
+            start = datetime.fromtimestamp(row["start"], tz=timezone.utc)
+            if start < window_start:
+                before = float(row.get("sum") or 0.0)
+            else:
+                stored[start] = StoredHour(
+                    float(row.get("state") or 0.0), float(row.get("sum") or 0.0)
+                )
+        if before is not None:
+            base = before
+        elif stored:
+            first = stored[min(stored)]
+            base = first.sum - first.state
+
+    new_rows, changed = _merge_series(points, window_start, stored, base)
+    if not changed:
+        _LOGGER.debug("Generation statistics are up to date with BC Hydro")
+        return
+    _LOGGER.info(
+        "Importing %d generation statistics (cumulative: %.2f kWh)",
+        len(new_rows),
+        new_rows[-1]["sum"],
+    )
+    async_add_external_statistics(hass, _build_generation_metadata(stats), new_rows)
+
+
 async def async_import_statistics(
     hass: HomeAssistant,
     api_client: Any,
@@ -555,6 +703,14 @@ async def async_import_statistics(
             date_range="currentBill",
             granularity="hourly",
         )
+
+        if hourly_data:
+            # Energy sent to the grid comes in the same response. A failure here
+            # must not hold back consumption, which the Energy dashboard needs most.
+            try:
+                await _async_import_generation(hass, hourly_data, stats)
+            except Exception as gen_err:  # noqa: BLE001
+                _LOGGER.warning("Failed to import generation statistics: %s", gen_err)
 
         if not hourly_data or "hourly_consumption" not in hourly_data:
             _LOGGER.debug("No hourly consumption data returned")
