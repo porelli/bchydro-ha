@@ -31,6 +31,7 @@ from .const import (
     UPDATE_MODE_DAILY,
     UPDATE_MODE_INTERVAL,
 )
+from .peak_saver import latest_result, parse_event_info, parse_timeline
 from .schedule import (
     ArrivalTracker,
     has_latest_batch,
@@ -131,6 +132,12 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
         # Daily breakdown from the last successful fetch, reused when a fetch
         # fails so "yesterday" does not blank out for a retry interval
         self._last_consumption: dict[str, Any] = {}
+        # Peak Saver results from the last successful read of the timeline, and
+        # the baseline details already fetched, by event id (they never change)
+        self._last_peak_saver: dict[str, Any] = {}
+        self._peak_saver_details: dict[str, dict[str, Any]] = {}
+        # Warn once per run of failures, not on every update
+        self._peak_saver_failing = False
         # Set when a check got the profile but not everything else; the daily
         # schedule then retries instead of waiting for tomorrow
         self._check_incomplete = False
@@ -217,6 +224,52 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
                      len(daily_consumption), len(hourly_data))
 
         return daily_consumption
+
+    async def _fetch_peak_saver(self) -> dict[str, Any]:
+        """Read the Peak Saver timeline, keeping the last result on failure.
+
+        Peak Saver is optional: an account that is not enrolled has an empty
+        timeline, and a failure here only logs, never fails the update.
+        """
+        try:
+            page = await self.client.get_peak_saver_timeline()
+            if not isinstance(page, str):
+                raise BCHydroApiError(f"unexpected timeline answer {type(page).__name__}")
+            events = parse_timeline(page)
+        except Exception as err:  # noqa: BLE001 - optional extra, keep the rest
+            if self._peak_saver_failing:
+                _LOGGER.debug("Still failing to get Peak Saver results: %s", err)
+            else:
+                _LOGGER.warning(
+                    "Failed to get Peak Saver results (logged once until they "
+                    "come back): %s",
+                    err,
+                )
+                self._peak_saver_failing = True
+            return self._last_peak_saver
+
+        if self._peak_saver_failing:
+            _LOGGER.info("Peak Saver results are available again")
+            self._peak_saver_failing = False
+
+        latest = latest_result(events)
+        details: dict[str, Any] = {}
+        if latest and latest["event_id"] and latest["account_id"]:
+            details = self._peak_saver_details.get(latest["event_id"], {})
+            if not details and latest["baseline_kwh"] is not None:
+                try:
+                    details = parse_event_info(
+                        await self.client.get_peak_saver_event_info(
+                            latest["account_id"], latest["event_id"]
+                        )
+                    )
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.debug("Could not get Peak Saver event details: %s", err)
+                else:
+                    self._peak_saver_details[latest["event_id"]] = details
+
+        self._last_peak_saver = {"events": events, "latest": latest, "details": details}
+        return self._last_peak_saver
 
     @property
     def wants_keepalive(self) -> bool:
@@ -417,10 +470,13 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
 
             self.consecutive_auth_failures = 0
 
+            peak_saver = await self._fetch_peak_saver()
+
             # Combine the data
             return {
                 "profile": profile_data,
                 "consumption": consumption_data if consumption_data else {},
+                "peak_saver": peak_saver,
             }
 
         except BCHydroAuthError as err:

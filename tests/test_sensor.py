@@ -169,7 +169,7 @@ async def test_async_setup_entry(
 
     # Should create all sensor entities
     entities = list(call_args[0])
-    assert len(entities) == 11  # 10 data sensors + data arrival time
+    assert len(entities) == 12  # 10 data sensors + data arrival time + Peak Saver
 
     # Verify all entities are BCHydroSensor instances
     for entity in entities:
@@ -246,9 +246,10 @@ async def test_sensor_extra_state_attributes_with_data(
 
     attrs = sensor.extra_state_attributes
     assert attrs is not None
-    assert "account_id" in attrs
-    assert "account_number" in attrs
-    assert "profile_id" in attrs
+    # Identifying account details are not published as attributes
+    assert "account_id" not in attrs
+    assert "account_number" not in attrs
+    assert "profile_id" not in attrs
     assert "account_type" in attrs
     assert "last_update" in attrs
     assert "billing_start" in attrs
@@ -330,7 +331,8 @@ async def test_sensor_extra_state_attributes_other_sensors(
     attrs = sensor.extra_state_attributes
     assert attrs is not None
     assert "daily_consumption" not in attrs
-    assert "account_id" in attrs
+    assert "account_id" not in attrs
+    assert "account_type" in attrs
 
 
 async def test_sensor_yesterday_consumption(

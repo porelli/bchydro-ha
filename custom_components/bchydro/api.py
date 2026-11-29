@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 import uuid
@@ -21,6 +22,8 @@ from .const import (
     GLOBAL_DATA_URL,
     LOGIN_GOTO_URL,
     LOGIN_URL,
+    PEAK_SAVER_EVENT_INFO_URL,
+    PEAK_SAVER_TIMELINE_URL,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -787,6 +790,56 @@ class BCHydroApiClient:
                 f"({response_url})"
             )
         return xml_text
+
+    async def _get_portal_text(
+        self, url: str, params: dict[str, str] | None = None
+    ) -> str:
+        """GET a signed-in portal page, logging in again once if it has expired."""
+        if not self._authenticated:
+            await self.authenticate()
+
+        for attempt in (1, 2):
+            session = self._provided_session if self._provided_session else self._session
+            if not session:
+                raise BCHydroApiError("Session not initialized - please authenticate first")
+            try:
+                async with session.get(
+                    url,
+                    params=params,
+                    headers={"X-Requested-With": "XMLHttpRequest", "Accept": "*/*"},
+                ) as response:
+                    expired = response.status in (401, 403) or "login" in str(
+                        response.url
+                    ).lower()
+                    if not expired and response.status != 200:
+                        raise BCHydroConnectionError(
+                            f"BC Hydro answered {url} with status {response.status}"
+                        )
+                    text = await response.text()
+            except (aiohttp.ClientError, TimeoutError, OSError) as err:
+                raise BCHydroConnectionError(f"Network error fetching {url}: {err}") from err
+            if not expired:
+                return text
+            if attempt == 1:
+                _LOGGER.debug("Session expired fetching %s - logging in again", url)
+                await self.close()
+                await self.authenticate()
+        raise BCHydroApiError(f"BC Hydro sent the login page for {url} right after logging in")
+
+    async def get_peak_saver_timeline(self) -> str:
+        """HTML of the Peak Saver timeline: one card per event."""
+        return await self._get_portal_text(PEAK_SAVER_TIMELINE_URL)
+
+    async def get_peak_saver_event_info(self, account_id: str, event_id: str) -> Any:
+        """BC Hydro's details of one Peak Saver event, including baseline days."""
+        text = await self._get_portal_text(
+            PEAK_SAVER_EVENT_INFO_URL,
+            params={"accountId": account_id, "eventId": event_id},
+        )
+        try:
+            return json.loads(text)
+        except ValueError as err:
+            raise BCHydroApiError(f"Peak Saver event details were not JSON: {err}") from err
 
     def _parse_consumption_xml(self, xml_text: str, granularity: str = "daily") -> dict[str, Any]:
         """Parse consumption XML response."""

@@ -114,6 +114,9 @@
       },
       "data_arrival_time": {
         "name": "Oras ng pagdating ng data"
+      },
+      "peak_saver_result": {
+        "name": "Resulta ng Peak Saver"
       }
     }
   },

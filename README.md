@@ -41,6 +41,10 @@ Want to help translate? Submit a PR with a new translation file in `custom_compo
 - **Billing information**: View billing period details, rate plans, and estimates
 - **Daily breakdown**: See daily consumption and cost data as sensor attributes
 - **Yesterday's data**: Quick access to yesterday's consumption and cost
+- **Energy sent to the grid**: For net metering (solar) accounts, the hourly
+  energy your meter exported, as the `bchydro:energy_generation` statistic
+- **Peak Saver results**: BC Hydro's verdict, reward, baseline and actual usage
+  for your latest Peak Saver event, plus the days the baseline came from
 
 ## Sensors
 
@@ -56,6 +60,22 @@ The integration provides the following sensors:
 - **Billing Period**: Current billing period start date
 - **Days in Billing Period**: Total days in the current billing period
 - **Billing Period Percentage**: Percentage of billing period elapsed
+- **Peak Saver Result**: BC Hydro's verdict on your latest Peak Saver event
+  (`Successful`, `Unsuccessful`, `Cancelled`). Attributes: `date`, `start`,
+  `end`, `reward`, `baseline_kwh`, `actual_kwh`, `change_percent` (negative is a
+  decrease), `reduction_target_percent`, `baseline_days` (the days BC Hydro
+  averaged) and `recent_events` (the last 10 results). "Devices only" entries
+  for enrolled smart devices are left out. Unknown when the account is not
+  enrolled in Peak Saver.
+
+### Energy dashboard: energy sent to the grid
+
+Net metering accounts get a second statistic, **BC Hydro Energy Generation**
+(`bchydro:energy_generation`), with the hourly energy the meter sent back to
+the grid. Add it under Settings > Dashboards > Energy > Electricity grid >
+Return to grid. It is what the meter measured going out (your surplus), not
+your panels' total production; use your inverter's own integration for that.
+Accounts without net metering do not get this statistic.
 
 ## Requirements
 

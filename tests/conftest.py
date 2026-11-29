@@ -222,3 +222,23 @@ def skip_setup():
     """
     with patch("custom_components.bchydro.async_setup_entry", return_value=True):
         yield
+
+
+@pytest.fixture(autouse=True)
+def quiet_peak_saver(request):
+    """Give every other test an empty Peak Saver timeline.
+
+    Tests written before Peak Saver support drive the real client against
+    mocked sessions that only know the login and consumption requests; the
+    timeline request would wander into those mocks. test_peak_saver.py covers
+    the real thing.
+    """
+    if request.module.__name__.endswith("test_peak_saver"):
+        yield
+        return
+    with patch.object(
+        api_module.BCHydroApiClient,
+        "get_peak_saver_timeline",
+        AsyncMock(return_value=""),
+    ):
+        yield

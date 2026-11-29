@@ -3,7 +3,12 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from custom_components.bchydro.statistics import StoredHour, _merge_window
+from custom_components.bchydro.statistics import (
+    StoredHour,
+    StoredSeries,
+    _merge_window,
+    hour_value_and_cost,
+)
 
 UTC = timezone.utc
 
@@ -14,6 +19,24 @@ def utc(day: int, hour: int) -> datetime:
 
 def bch(label: str, value: float, cost: float = 0.01, quality: str = "ACTUAL") -> dict:
     return {"date_time": label, "value": value, "cost": cost, "quality": quality}
+
+
+def merge(
+    current: list[dict],
+    window: datetime,
+    energy: dict[datetime, StoredHour],
+    cost: dict[datetime, StoredHour],
+    energy_base: float,
+    cost_base: float,
+) -> tuple[list, list, bool]:
+    """Merge consumption and cost the way async_import_statistics does."""
+    (energy_rows, cost_rows), changed = _merge_window(
+        current,
+        window,
+        (StoredSeries(energy, energy_base), StoredSeries(cost, cost_base)),
+        hour_value_and_cost,
+    )
+    return energy_rows, cost_rows, changed
 
 
 def stored(rows: list[tuple[datetime, float, float]]) -> dict[datetime, StoredHour]:
@@ -43,7 +66,7 @@ def test_repairs_the_hours_bc_hydro_relabelled_around_its_clock_change() -> None
         bch("2026-11-01T03:00:01-08:00", 0.09),
     ]
 
-    energy, cost, changed = _merge_window(
+    energy, cost, changed = merge(
         current, window, recorded_energy, recorded_cost, 551.63, 59.99
     )
 
@@ -65,7 +88,7 @@ def test_up_to_date_window_writes_nothing() -> None:
     recorded_cost = stored([(utc(5, 8), 0.01, 1.01), (utc(5, 9), 0.02, 1.03)])
     current = [bch("2026-11-05T00:00:01-08:00", 0.1, 0.01), bch("2026-11-05T01:00:01-08:00", 0.2, 0.02)]
 
-    _, _, changed = _merge_window(current, window, recorded_energy, recorded_cost, 10.0, 1.0)
+    _, _, changed = merge(current, window, recorded_energy, recorded_cost, 10.0, 1.0)
 
     assert not changed
 
@@ -76,7 +99,7 @@ def test_a_revised_reading_updates_that_hour_and_every_later_total() -> None:
     recorded_cost = stored([(utc(5, 8), 0.01, 1.01), (utc(5, 9), 0.02, 1.03)])
     current = [bch("2026-11-05T00:00:01-08:00", 0.34, 0.01), bch("2026-11-05T01:00:01-08:00", 0.2, 0.02)]
 
-    energy, _, changed = _merge_window(current, window, recorded_energy, recorded_cost, 10.0, 1.0)
+    energy, _, changed = merge(current, window, recorded_energy, recorded_cost, 10.0, 1.0)
 
     assert changed
     assert [round(r["sum"], 2) for r in energy] == [10.34, 10.54]
@@ -88,7 +111,7 @@ def test_new_hours_are_appended() -> None:
     recorded_cost = stored([(utc(5, 8), 0.01, 1.01)])
     current = [bch("2026-11-05T00:00:01-08:00", 0.1, 0.01), bch("2026-11-05T01:00:01-08:00", 0.5, 0.05)]
 
-    energy, cost, changed = _merge_window(current, window, recorded_energy, recorded_cost, 10.0, 1.0)
+    energy, cost, changed = merge(current, window, recorded_energy, recorded_cost, 10.0, 1.0)
 
     assert changed
     # Only the new hour is written
@@ -107,7 +130,7 @@ def test_hour_no_longer_reported_keeps_its_recorded_value() -> None:
         bch("2026-11-05T02:00:01-08:00", 0.3, 0.03),
     ]
 
-    energy, _, changed = _merge_window(current, window, recorded_energy, recorded_cost, 10.0, 1.0)
+    energy, _, changed = merge(current, window, recorded_energy, recorded_cost, 10.0, 1.0)
 
     assert not changed
     assert energy == []
@@ -117,7 +140,7 @@ def test_hours_before_the_window_are_ignored() -> None:
     window = utc(5, 8)
     current = [bch("2026-11-04T23:00:01-08:00", 9.9), bch("2026-11-05T00:00:01-08:00", 0.1)]
 
-    energy, _, _ = _merge_window(current, window, {}, {}, 10.0, 1.0)
+    energy, _, _ = merge(current, window, {}, {}, 10.0, 1.0)
 
     assert [r["start"] for r in energy] == [utc(5, 8)]
     assert energy[0]["sum"] == pytest.approx(10.1)
@@ -130,7 +153,7 @@ def test_malformed_entries_are_skipped_or_costed_at_zero() -> None:
         {"date_time": "2026-11-05T00:00:01-08:00", "value": 0.2, "cost": "n/a", "quality": "ACTUAL"},
     ]
 
-    energy, cost, changed = _merge_window(current, window, {}, {}, 0.0, 0.0)
+    energy, cost, changed = merge(current, window, {}, {}, 0.0, 0.0)
 
     assert changed
     assert [r["state"] for r in energy] == [0.2]
@@ -156,9 +179,9 @@ async def test_window_continues_from_the_hour_before_it(hass) -> None:
     recorder = MagicMock()
     recorder.async_add_executor_job = AsyncMock(return_value=rows)
     with patch("custom_components.bchydro.statistics.get_instance", return_value=recorder):
-        energy, cost, energy_base, cost_base = await _get_stored_window(
-            hass, LEGACY_STATISTICS, utc(5, 8)
+        energy, cost = await _get_stored_window(
+            hass, (LEGACY_STATISTICS.energy_id, LEGACY_STATISTICS.cost_id), utc(5, 8)
         )
 
-    assert (energy_base, cost_base) == (10.0, 1.0)
-    assert list(energy) == [utc(5, 8)] and list(cost) == [utc(5, 8)]
+    assert (energy.base, cost.base) == (10.0, 1.0)
+    assert list(energy.hours) == [utc(5, 8)] and list(cost.hours) == [utc(5, 8)]
