@@ -114,6 +114,9 @@
       },
       "data_arrival_time": {
         "name": "Aankomsttijd gegevens"
+      },
+      "peak_saver_result": {
+        "name": "Peak Saver-resultaat"
       }
     }
   },

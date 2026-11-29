@@ -114,6 +114,9 @@
       },
       "data_arrival_time": {
         "name": "زمان رسیدن داده"
+      },
+      "peak_saver_result": {
+        "name": "نتیجه Peak Saver"
       }
     }
   },

@@ -13,7 +13,8 @@ from custom_components.bchydro.statistics import (
     StoredHour,
     _async_import_generation,
     _build_generation_metadata,
-    _merge_series,
+    StoredSeries,
+    _merge_window,
     account_statistics,
     async_import_statistics,
     generation_statistic_id,
@@ -99,7 +100,7 @@ def test_generation_metadata() -> None:
     assert named["name"] == "BC Hydro Energy Generation (Cabin)"
 
 
-def test_merge_series_first_import_writes_every_actual_hour() -> None:
+def test_merge_window_alone_first_import_writes_every_actual_hour() -> None:
     points = [
         gen("2026-11-22T12:00:01-07:00", 2.20),
         gen("2026-11-22T13:00:01-07:00", 1.80),
@@ -107,7 +108,9 @@ def test_merge_series_first_import_writes_every_actual_hour() -> None:
         gen("", 9.9),
         gen("not a date", 9.9),
     ]
-    rows, changed = _merge_series(points, datetime.min.replace(tzinfo=UTC), {}, 0.0)
+    (rows,), changed = _merge_window(
+        points, datetime.min.replace(tzinfo=UTC), (StoredSeries({}, 0.0),)
+    )
 
     assert changed
     assert [(r["start"], r["state"], round(r["sum"], 2)) for r in rows] == [
@@ -116,17 +119,17 @@ def test_merge_series_first_import_writes_every_actual_hour() -> None:
     ]
 
 
-def test_merge_series_up_to_date_writes_nothing() -> None:
+def test_merge_window_alone_up_to_date_writes_nothing() -> None:
     stored = {utc(22, 19): StoredHour(2.20, 12.20), utc(22, 20): StoredHour(1.80, 14.00)}
     points = [gen("2026-11-22T12:00:01-07:00", 2.20), gen("2026-11-22T13:00:01-07:00", 1.80)]
 
-    rows, changed = _merge_series(points, utc(22, 19), stored, 10.0)
+    (rows,), changed = _merge_window(points, utc(22, 19), (StoredSeries(stored, 10.0),))
 
     assert not changed
     assert rows == []
 
 
-def test_merge_series_follows_a_correction_and_keeps_unreported_hours() -> None:
+def test_merge_window_alone_follows_a_correction_and_keeps_unreported_hours() -> None:
     stored = {
         utc(22, 19): StoredHour(2.20, 12.20),
         utc(22, 20): StoredHour(1.80, 14.00),
@@ -144,7 +147,7 @@ def test_merge_series_follows_a_correction_and_keeps_unreported_hours() -> None:
         gen("2026-11-22T15:00:01-07:00", 0.25),
     ]
 
-    rows, changed = _merge_series(points, utc(22, 19), stored, 10.0)
+    (rows,), changed = _merge_window(points, utc(22, 19), (StoredSeries(stored, 10.0),))
 
     assert changed
     assert [(r["start"], r["state"], round(r["sum"], 2)) for r in rows] == [

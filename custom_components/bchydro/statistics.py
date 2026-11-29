@@ -1,6 +1,7 @@
 """Statistics recorder for BC Hydro hourly data."""
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta, timezone
 import logging
 from typing import Any, NamedTuple
@@ -369,13 +370,19 @@ class StoredHour(NamedTuple):
     sum: float
 
 
+class StoredSeries(NamedTuple):
+    """One statistic's recorded hours in a window, and its sum just before it."""
+
+    hours: dict[datetime, StoredHour]
+    base: float
+
+
 async def _get_stored_window(
-    hass: HomeAssistant, stats: AccountStatistics, window_start: datetime
-) -> tuple[dict[datetime, StoredHour], dict[datetime, StoredHour], float, float]:
+    hass: HomeAssistant, statistic_ids: Sequence[str], window_start: datetime
+) -> list[StoredSeries]:
     """Read recorded hours from window_start on, and the sums just before it.
 
-    Returns:
-        (energy hours, cost hours, energy sum before the window, cost sum before)
+    Returns one StoredSeries per statistic, in the order the ids were given.
     """
     # A few days before the window, to find the last sum preceding it
     rows = await get_instance(hass).async_add_executor_job(
@@ -383,13 +390,13 @@ async def _get_stored_window(
         hass,
         window_start - timedelta(days=3),
         None,
-        {stats.energy_id, stats.cost_id},
+        set(statistic_ids),
         "hour",
         None,
         {"state", "sum"},
     )
 
-    def split(statistic_id: str) -> tuple[dict[datetime, StoredHour], float]:
+    def split(statistic_id: str) -> StoredSeries:
         hours: dict[datetime, StoredHour] = {}
         base: float | None = None
         for row in rows.get(statistic_id, []):
@@ -403,33 +410,48 @@ async def _get_stored_window(
             # continue from whatever total the first hour was recorded on top of
             first = hours[min(hours)] if hours else None
             base = first.sum - first.state if first else 0.0
-        return hours, base
+        return StoredSeries(hours, base)
 
-    energy, energy_base = split(stats.energy_id)
-    cost, cost_base = split(stats.cost_id)
-    return energy, cost, energy_base, cost_base
+    return [split(statistic_id) for statistic_id in statistic_ids]
+
+
+def hour_value(entry: dict[str, Any]) -> tuple[float, ...]:
+    """An hour's energy, for a statistic recorded on its own."""
+    return (float(entry.get("value") or 0),)
+
+
+def hour_value_and_cost(entry: dict[str, Any]) -> tuple[float, ...]:
+    """An hour's energy and cost, for the consumption and cost statistics."""
+    try:
+        cost = float(entry.get("cost") or 0)
+    except (TypeError, ValueError):
+        cost = 0.0
+    return float(entry.get("value") or 0), cost
 
 
 def _merge_window(
     hourly_data: list[dict[str, Any]],
     window_start: datetime,
-    stored_energy: dict[datetime, StoredHour],
-    stored_cost: dict[datetime, StoredHour],
-    energy_base: float,
-    cost_base: float,
-) -> tuple[list[StatisticData], list[StatisticData], bool]:
-    """Rebuild the window's hours from BC Hydro's current data.
+    stored: Sequence[StoredSeries],
+    read: Callable[[dict[str, Any]], tuple[float, ...]] = hour_value,
+) -> tuple[list[list[StatisticData]], bool]:
+    """Rebuild the window's hours of one or more statistics from BC Hydro's data.
+
+    read turns one BC Hydro hour into a value for each statistic in stored, in
+    the same order. The first statistic decides which hours exist; the others
+    (cost, for consumption) follow it, as 0 where nothing was recorded.
 
     BC Hydro's ACTUAL readings win; an hour BC Hydro no longer reports as ACTUAL
     keeps its recorded value, so a temporary INVALID never erases history. Sums
     are recomputed from the last recorded sum before the window.
 
     Returns:
-        (energy rows, cost rows, whether anything differs from what is recorded).
-        The rows start at the first hour that differs: earlier ones are left
-        alone, later ones carry the corrected running totals.
+        (rows for each statistic, whether anything differs from what is
+        recorded). The rows start at the first hour that differs in any
+        statistic: earlier ones are left alone, later ones carry the corrected
+        running totals.
     """
-    fresh: dict[datetime, tuple[float, float]] = {}
+    fresh: dict[datetime, tuple[float, ...]] = {}
     for entry in hourly_data:
         if entry.get("quality") != "ACTUAL" or not entry.get("date_time"):
             continue
@@ -441,41 +463,33 @@ def _merge_window(
             )
         except ValueError:
             continue
-        if start < window_start:
-            continue
-        try:
-            cost = float(entry.get("cost") or 0)
-        except (TypeError, ValueError):
-            cost = 0.0
-        fresh[start] = (float(entry.get("value") or 0), cost)
+        if start >= window_start:
+            fresh[start] = read(entry)
 
-    energy_rows: list[StatisticData] = []
-    cost_rows: list[StatisticData] = []
-    energy_sum, cost_sum = energy_base, cost_base
+    rows: list[list[StatisticData]] = [[] for _ in stored]
+    totals = [series.base for series in stored]
     first_change: int | None = None
-    for start in sorted(set(fresh) | set(stored_energy)):
+    for start in sorted(set(fresh) | set(stored[0].hours)):
         if start in fresh:
-            energy, cost = fresh[start]
+            values = fresh[start]
         else:
-            energy = stored_energy[start].state
-            cost = stored_cost[start].state if start in stored_cost else 0.0
-        energy_sum += energy
-        cost_sum += cost
-        old_energy, old_cost = stored_energy.get(start), stored_cost.get(start)
-        if (
-            old_energy is None
-            or old_cost is None
-            or abs(old_energy.state - energy) > 1e-9
-            or abs(old_energy.sum - energy_sum) > 1e-6
-            or abs(old_cost.state - cost) > 1e-9
-            or abs(old_cost.sum - cost_sum) > 1e-6
-        ) and first_change is None:
-            first_change = len(energy_rows)
-        energy_rows.append(StatisticData(start=start, state=energy, sum=energy_sum))
-        cost_rows.append(StatisticData(start=start, state=cost, sum=cost_sum))
+            values = tuple(
+                series.hours[start].state if start in series.hours else 0.0
+                for series in stored
+            )
+        for index, (series, value) in enumerate(zip(stored, values)):
+            totals[index] += value
+            old = series.hours.get(start)
+            if first_change is None and (
+                old is None
+                or abs(old.state - value) > 1e-9
+                or abs(old.sum - totals[index]) > 1e-6
+            ):
+                first_change = len(rows[0])
+            rows[index].append(StatisticData(start=start, state=value, sum=totals[index]))
     if first_change is None:
-        return [], [], False
-    return energy_rows[first_change:], cost_rows[first_change:], True
+        return [[] for _ in stored], False
+    return [series_rows[first_change:] for series_rows in rows], True
 
 
 def _build_generation_metadata(
@@ -493,55 +507,6 @@ def _build_generation_metadata(
         "unit_class": "energy",
         "unit_of_measurement": UnitOfEnergy.KILO_WATT_HOUR,
     }
-
-
-def _merge_series(
-    points: list[dict[str, Any]],
-    window_start: datetime,
-    stored: dict[datetime, StoredHour],
-    base: float,
-) -> tuple[list[StatisticData], bool]:
-    """Rebuild one statistic's hours from window_start on, from BC Hydro's data.
-
-    The single-statistic counterpart of _merge_window: ACTUAL readings win, an
-    hour BC Hydro no longer reports as ACTUAL keeps its recorded value, and the
-    rows returned start at the first hour that differs from what is recorded.
-
-    Returns:
-        (rows to write, whether anything differs from what is recorded)
-    """
-    fresh: dict[datetime, float] = {}
-    for point in points:
-        if point.get("quality") != "ACTUAL" or not point.get("date_time"):
-            continue
-        try:
-            start = (
-                datetime.fromisoformat(str(point["date_time"]))
-                .replace(minute=0, second=0, microsecond=0)
-                .astimezone(timezone.utc)
-            )
-        except ValueError:
-            continue
-        if start >= window_start:
-            fresh[start] = float(point.get("value") or 0)
-
-    rows: list[StatisticData] = []
-    total = base
-    first_change: int | None = None
-    for start in sorted(set(fresh) | set(stored)):
-        value = fresh[start] if start in fresh else stored[start].state
-        total += value
-        old = stored.get(start)
-        if first_change is None and (
-            old is None
-            or abs(old.state - value) > 1e-9
-            or abs(old.sum - total) > 1e-6
-        ):
-            first_change = len(rows)
-        rows.append(StatisticData(start=start, state=value, sum=total))
-    if first_change is None:
-        return [], False
-    return rows[first_change:], True
 
 
 async def _async_import_generation(
@@ -568,39 +533,13 @@ async def _async_import_generation(
     if last_rows:
         last_start = datetime.fromtimestamp(last_rows[0]["start"], tz=timezone.utc)
         window_start = last_start - timedelta(days=REWRITE_DAYS)
+        (stored,) = await _get_stored_window(hass, (statistic_id,), window_start)
     else:
         # Nothing recorded yet: start at the first hour BC Hydro sent
         window_start = datetime.min.replace(tzinfo=timezone.utc)
+        stored = StoredSeries({}, 0.0)
 
-    stored: dict[datetime, StoredHour] = {}
-    base = 0.0
-    if last_rows:
-        rows = await get_instance(hass).async_add_executor_job(
-            statistics_during_period,
-            hass,
-            window_start - timedelta(days=3),
-            None,
-            {statistic_id},
-            "hour",
-            None,
-            {"state", "sum"},
-        )
-        before: float | None = None
-        for row in rows.get(statistic_id, []):
-            start = datetime.fromtimestamp(row["start"], tz=timezone.utc)
-            if start < window_start:
-                before = float(row.get("sum") or 0.0)
-            else:
-                stored[start] = StoredHour(
-                    float(row.get("state") or 0.0), float(row.get("sum") or 0.0)
-                )
-        if before is not None:
-            base = before
-        elif stored:
-            first = stored[min(stored)]
-            base = first.sum - first.state
-
-    new_rows, changed = _merge_series(points, window_start, stored, base)
+    (new_rows,), changed = _merge_window(points, window_start, (stored,))
     if not changed:
         _LOGGER.debug("Generation statistics are up to date with BC Hydro")
         return
@@ -756,29 +695,27 @@ async def async_import_statistics(
 
         if last_timestamp:
             # Rebuild the window from BC Hydro's current data
-            stored_energy, stored_cost, energy_base, cost_base = await _get_stored_window(
-                hass, stats, window_start
+            stored_energy, stored_cost = await _get_stored_window(
+                hass, (stats.energy_id, stats.cost_id), window_start
             )
-            stats_energy, stats_cost, changed = _merge_window(
+            (stats_energy, stats_cost), changed = _merge_window(
                 consumption_list,
                 window_start,
-                stored_energy,
-                stored_cost,
-                energy_base,
-                cost_base,
+                (stored_energy, stored_cost),
+                hour_value_and_cost,
             )
             if not changed:
                 _LOGGER.debug("Statistics are up to date with BC Hydro")
                 return
-            new_hours = sum(1 for row in stats_energy if row["start"] not in stored_energy)
+            new_hours = sum(1 for row in stats_energy if row["start"] not in stored_energy.hours)
             _LOGGER.debug(
                 "Rewriting %d hours (%d new) from %s",
                 len(stats_energy),
                 new_hours,
                 window_start.isoformat(),
             )
-            final_energy = stats_energy[-1]["sum"] if stats_energy else energy_base
-            final_cost = stats_cost[-1]["sum"] if stats_cost else cost_base
+            final_energy = stats_energy[-1]["sum"] if stats_energy else stored_energy.base
+            final_cost = stats_cost[-1]["sum"] if stats_cost else stored_cost.base
         else:
             # Convert hourly data to statistics format
             stats_energy, stats_cost, final_energy, final_cost = (

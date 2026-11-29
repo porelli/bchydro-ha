@@ -114,6 +114,9 @@
       },
       "data_arrival_time": {
         "name": "ਡਾਟਾ ਪਹੁੰਚਣ ਦਾ ਸਮਾਂ"
+      },
+      "peak_saver_result": {
+        "name": "Peak Saver ਨਤੀਜਾ"
       }
     }
   },

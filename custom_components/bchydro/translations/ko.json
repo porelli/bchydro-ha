@@ -114,6 +114,9 @@
       },
       "data_arrival_time": {
         "name": "데이터 도착 시간"
+      },
+      "peak_saver_result": {
+        "name": "Peak Saver 결과"
       }
     }
   },
