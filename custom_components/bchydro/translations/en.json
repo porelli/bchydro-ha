@@ -50,10 +50,12 @@
         "description": "How should the integration check BC Hydro for new data? The next screen has the settings for the schedule you pick.",
         "data": {
           "update_mode": "When to check",
-          "historical_days": "Historical data (days)"
+          "historical_days": "Historical data (days)",
+          "daily_days": "Daily figures follow"
         },
         "data_description": {
-          "historical_days": "How many days of historical data to import for the Energy Dashboard. Default: 7 days."
+          "historical_days": "How many days of historical data to import for the Energy Dashboard. Default: 7 days.",
+          "daily_days": "Which days \"yesterday\" and the daily breakdown use. Readings are never moved; this only changes how hours are grouped into days. The two differ only when Home Assistant is not on BC time, as in the East Kootenay."
         }
       },
       "daily": {
@@ -141,6 +143,12 @@
         "120": "Every 2 hours",
         "180": "Every 3 hours",
         "0": "Not until tomorrow"
+      }
+    },
+    "daily_days": {
+      "options": {
+        "bc_hydro": "BC Hydro's days (BC time) - match the portal and your bill (recommended)",
+        "local": "Home Assistant's time zone - match the Energy dashboard"
       }
     }
   }

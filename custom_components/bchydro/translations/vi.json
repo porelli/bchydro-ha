@@ -50,10 +50,12 @@
         "description": "Tích hợp nên kiểm tra dữ liệu mới từ BC Hydro thế nào? Màn hình tiếp theo có các cài đặt cho lịch bạn chọn.",
         "data": {
           "update_mode": "Khi nào kiểm tra",
-          "historical_days": "Dữ liệu lịch sử (ngày)"
+          "historical_days": "Dữ liệu lịch sử (ngày)",
+          "daily_days": "Số liệu hằng ngày theo"
         },
         "data_description": {
-          "historical_days": "Số ngày dữ liệu lịch sử cần nhập cho Bảng điều khiển Năng lượng. Mặc định: 7 ngày."
+          "historical_days": "Số ngày dữ liệu lịch sử cần nhập cho Bảng điều khiển Năng lượng. Mặc định: 7 ngày.",
+          "daily_days": "Những ngày mà \"hôm qua\" và bảng chi tiết hằng ngày sử dụng. Số đo không bao giờ bị dời; chỉ cách gom giờ thành ngày thay đổi. Hai lựa chọn chỉ khác nhau khi Home Assistant không dùng giờ BC, như ở East Kootenay."
         }
       },
       "daily": {
@@ -141,6 +143,12 @@
         "120": "Mỗi 2 giờ",
         "180": "Mỗi 3 giờ",
         "0": "Không kiểm tra đến ngày mai"
+      }
+    },
+    "daily_days": {
+      "options": {
+        "bc_hydro": "Ngày của BC Hydro (giờ BC) - khớp với cổng thông tin và hóa đơn (khuyến nghị)",
+        "local": "Múi giờ của Home Assistant - khớp với bảng điều khiển Năng lượng"
       }
     }
   }

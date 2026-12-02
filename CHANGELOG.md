@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- *Daily figures follow* option: the daily sensors ("yesterday" and the daily
+  breakdown) can use Home Assistant's time zone instead of BC Hydro's days.
+  BC Hydro labels and totals days in BC time (UTC-7); the East Kootenay keeps
+  Alberta time (UTC-6 all year), so its local days are an hour off BC Hydro's
+  (#7). The default stays BC Hydro's days, which match the portal and the bill.
+  Readings are never moved.
+
+### Fixed
+- Hours BC Hydro marks as ESTIMATED were left out of the Energy dashboard.
+  BC Hydro estimates a reading when the meter did not report, and often keeps
+  the estimate (it bills on it); since 0.2.1 the statistics rebuild only took
+  ACTUAL hours, so on estimated days the dashboard showed a fraction of the
+  real use (on one account 108 hours, 32.67 kWh over Nov 21-30 2026; Nov 27
+  showed 0.13 kWh instead of 5.96). Estimated readings are now recorded and
+  replaced when BC Hydro finalizes them; the first import after updating fills
+  in the last 30 days.
+- The diagnostics' `latest_hourly` showed BC Hydro's trailing INVALID padding
+  instead of the newest real readings; it now lists the newest readings and
+  how many padding hours follow them.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

@@ -50,10 +50,12 @@
         "description": "Paano susuriin ng integration ang BC Hydro para sa bagong data? Nasa susunod na screen ang mga setting ng iskedyul na pipiliin mo.",
         "data": {
           "update_mode": "Kailan susuriin",
-          "historical_days": "Makasaysayang datos (araw)"
+          "historical_days": "Makasaysayang datos (araw)",
+          "daily_days": "Ang mga pang-araw-araw na bilang ay sumusunod sa"
         },
         "data_description": {
-          "historical_days": "Ilang araw ng makasaysayang datos ang i-import para sa Energy Dashboard. Default: 7 araw."
+          "historical_days": "Ilang araw ng makasaysayang datos ang i-import para sa Energy Dashboard. Default: 7 araw.",
+          "daily_days": "Aling mga araw ang ginagamit ng \"kahapon\" at ng pang-araw-araw na detalye. Hindi kailanman inililipat ang mga reading; ang pagpapangkat lang ng mga oras sa mga araw ang nagbabago. Nagkakaiba lang ang dalawa kapag wala sa oras ng BC ang Home Assistant, gaya sa East Kootenay."
         }
       },
       "daily": {
@@ -141,6 +143,12 @@
         "120": "Bawat 2 oras",
         "180": "Bawat 3 oras",
         "0": "Hindi hanggang bukas"
+      }
+    },
+    "daily_days": {
+      "options": {
+        "bc_hydro": "Mga araw ng BC Hydro (oras ng BC) - tugma sa portal at sa iyong bill (inirerekomenda)",
+        "local": "Time zone ng Home Assistant - tugma sa Energy dashboard"
       }
     }
   }

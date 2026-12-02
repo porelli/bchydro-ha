@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 
-from .const import BC_TIME_ZONE, DOMAIN
+from .const import BC_TIME_ZONE, CONF_DAILY_DAYS, DAILY_DAYS_BC_HYDRO, DOMAIN
 
 TO_REDACT = {
     CONF_USERNAME,
@@ -35,6 +35,10 @@ async def async_get_config_entry_diagnostics(
     coordinator = entry.runtime_data
     data = coordinator.data if coordinator.data else {}
     consumption = data.get("consumption", {})
+    hourly = consumption.get("hourly_consumption", [])
+    # BC Hydro pads the data with INVALID hours after the newest reading
+    real = [i for i, point in enumerate(hourly) if point.get("quality") == "ACTUAL"]
+    newest = real[-1] + 1 if real else 0
     next_check = getattr(coordinator, "next_check", None)
     failing_since = getattr(coordinator, "failing_since", None)
 
@@ -57,6 +61,7 @@ async def async_get_config_entry_diagnostics(
             "home_assistant_time_zone": str(hass.config.time_zone),
             "bc_time_zone": BC_TIME_ZONE,
             "update_mode": str(getattr(coordinator, "update_mode", None)),
+            "daily_days": entry.options.get(CONF_DAILY_DAYS, DAILY_DAYS_BC_HYDRO),
             "next_check": next_check.isoformat() if isinstance(next_check, datetime) else None,
             "last_check_incomplete": bool(getattr(coordinator, "_check_incomplete", False)),
             "failing_since": (
@@ -78,16 +83,17 @@ async def async_get_config_entry_diagnostics(
                 "has_tps_details": "tps_details" in data.get("consumption", {}),
                 # The newest days, with how many hours each one holds
                 "sample_daily_data": consumption.get("daily_consumption", [])[-3:],
-                # BC Hydro's newest hourly labels: their offset and quality show
-                # how its days line up with BC time
+                # BC Hydro's newest real readings: their labels' offset shows
+                # how its days line up with BC time and the local one
                 "latest_hourly": [
                     {
                         "date_time": point.get("date_time"),
                         "quality": point.get("quality"),
                         "value": point.get("value"),
                     }
-                    for point in consumption.get("hourly_consumption", [])[-6:]
+                    for point in hourly[max(0, newest - 6):newest]
                 ],
+                "invalid_hours_after_latest": len(hourly) - newest,
             },
             "arrival": data.get("arrival", {}),
         },

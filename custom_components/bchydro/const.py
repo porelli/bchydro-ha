@@ -26,6 +26,13 @@ CONF_PASSWORD = "password"
 
 # BC Hydro's days follow BC's clock, whatever time zone Home Assistant runs in
 BC_TIME_ZONE = "America/Vancouver"
+# Which days the daily sensors follow: BC Hydro's (BC time, as in the portal
+# and on the bill) or Home Assistant's time zone (as in the Energy dashboard).
+# They differ in the East Kootenay, which keeps Alberta time (issue #7).
+CONF_DAILY_DAYS = "daily_days"
+DAILY_DAYS_BC_HYDRO = "bc_hydro"
+DAILY_DAYS_LOCAL = "local"
+
 # A day with at least this many hours of readings is complete (23 allows a
 # spring-forward day, should BC ever change clocks again)
 MIN_HOURS_IN_DAY = 23

@@ -50,10 +50,12 @@
         "description": "통합이 BC Hydro에서 새 데이터를 어떻게 확인할까요? 다음 화면에서 선택한 일정의 설정을 지정합니다.",
         "data": {
           "update_mode": "확인 시점",
-          "historical_days": "과거 데이터 (일)"
+          "historical_days": "과거 데이터 (일)",
+          "daily_days": "일별 수치 기준"
         },
         "data_description": {
-          "historical_days": "에너지 대시보드에 가져올 과거 데이터 일수. 기본값: 7일."
+          "historical_days": "에너지 대시보드에 가져올 과거 데이터 일수. 기본값: 7일.",
+          "daily_days": "\"어제\"와 일별 내역에 사용할 날짜입니다. 검침값은 옮겨지지 않으며 시간을 날짜로 묶는 방식만 바뀝니다. Home Assistant가 BC 시간이 아닐 때(예: East Kootenay)만 차이가 납니다."
         }
       },
       "daily": {
@@ -141,6 +143,12 @@
         "120": "2시간마다",
         "180": "3시간마다",
         "0": "내일까지 안 함"
+      }
+    },
+    "daily_days": {
+      "options": {
+        "bc_hydro": "BC Hydro의 날짜(BC 시간) - 포털 및 청구서와 일치(권장)",
+        "local": "Home Assistant 시간대 - 에너지 대시보드와 일치"
       }
     }
   }

@@ -50,10 +50,12 @@
         "description": "集成应如何检查 BC Hydro 的新数据？下一页是所选计划的设置。",
         "data": {
           "update_mode": "检查时机",
-          "historical_days": "历史数据（天）"
+          "historical_days": "历史数据（天）",
+          "daily_days": "每日数据依据"
         },
         "data_description": {
-          "historical_days": "为能源仪表板导入多少天的历史数据。默认：7 天。"
+          "historical_days": "为能源仪表板导入多少天的历史数据。默认：7 天。",
+          "daily_days": "“昨天”和每日明细使用哪种日期。读数从不移动，只改变小时归入哪一天。只有当 Home Assistant 不使用 BC 时间时（如 East Kootenay）两者才不同。"
         }
       },
       "daily": {
@@ -141,6 +143,12 @@
         "120": "每 2 小时",
         "180": "每 3 小时",
         "0": "明天再查"
+      }
+    },
+    "daily_days": {
+      "options": {
+        "bc_hydro": "BC Hydro 的日期（BC 时间）- 与门户和账单一致（推荐）",
+        "local": "Home Assistant 的时区 - 与能源仪表板一致"
       }
     }
   }

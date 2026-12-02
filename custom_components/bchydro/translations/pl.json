@@ -50,10 +50,12 @@
         "description": "Jak integracja ma sprawdzać nowe dane w BC Hydro? Na następnym ekranie są ustawienia wybranego harmonogramu.",
         "data": {
           "update_mode": "Kiedy sprawdzać",
-          "historical_days": "Dane historyczne (dni)"
+          "historical_days": "Dane historyczne (dni)",
+          "daily_days": "Wartości dzienne według"
         },
         "data_description": {
-          "historical_days": "Ile dni danych historycznych zaimportować do Panelu Energii. Domyślnie: 7 dni."
+          "historical_days": "Ile dni danych historycznych zaimportować do Panelu Energii. Domyślnie: 7 dni.",
+          "daily_days": "Których dni używają \"wczoraj\" i zestawienie dzienne. Odczyty nigdy nie są przesuwane; zmienia się tylko grupowanie godzin w dni. Różnią się tylko wtedy, gdy Home Assistant nie działa w czasie BC, jak w East Kootenay."
         }
       },
       "daily": {
@@ -141,6 +143,12 @@
         "120": "Co 2 godziny",
         "180": "Co 3 godziny",
         "0": "Dopiero jutro"
+      }
+    },
+    "daily_days": {
+      "options": {
+        "bc_hydro": "Dni BC Hydro (czas BC) - zgodne z portalem i rachunkiem (zalecane)",
+        "local": "Strefa czasowa Home Assistant - zgodna z panelem energii"
       }
     }
   }

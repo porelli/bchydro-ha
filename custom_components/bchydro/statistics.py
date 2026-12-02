@@ -441,8 +441,9 @@ def _merge_window(
     the same order. The first statistic decides which hours exist; the others
     (cost, for consumption) follow it, as 0 where nothing was recorded.
 
-    BC Hydro's ACTUAL readings win; an hour BC Hydro no longer reports as ACTUAL
-    keeps its recorded value, so a temporary INVALID never erases history. Sums
+    BC Hydro's readings (ACTUAL or ESTIMATED) win; an hour BC Hydro reports as
+    INVALID again keeps its recorded value, so a temporary INVALID never erases
+    history. Sums
     are recomputed from the last recorded sum before the window.
 
     Returns:
@@ -453,7 +454,10 @@ def _merge_window(
     """
     fresh: dict[datetime, tuple[float, ...]] = {}
     for entry in hourly_data:
-        if entry.get("quality") != "ACTUAL" or not entry.get("date_time"):
+        # Every reading but BC Hydro's INVALID placeholders: ESTIMATED hours are
+        # real (BC Hydro bills on them, sometimes for good) and are replaced
+        # here when an ACTUAL value arrives. 0.2.1-0.3.0 dropped them.
+        if entry.get("quality") == "INVALID" or not entry.get("date_time"):
             continue
         try:
             start = (

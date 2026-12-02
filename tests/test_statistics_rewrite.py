@@ -185,3 +185,33 @@ async def test_window_continues_from_the_hour_before_it(hass) -> None:
 
     assert (energy.base, cost.base) == (10.0, 1.0)
     assert list(energy.hours) == [utc(5, 8)] and list(cost.hours) == [utc(5, 8)]
+
+
+def test_estimated_readings_are_recorded_and_later_corrected() -> None:
+    """BC Hydro marks some hours ESTIMATED, sometimes for good (it bills on them).
+
+    0.2.1 to 0.3.0 rebuilt only ACTUAL hours, so on one account 108 estimated
+    hours (32.67 kWh over Nov 21-30 2026) never reached the Energy dashboard.
+    They are readings like any other; an ACTUAL value later replaces them.
+    """
+    window = utc(5, 8)
+    estimated = [
+        bch("2026-11-05T00:00:01-08:00", 0.1, 0.01),
+        bch("2026-11-05T01:00:01-08:00", 0.5, 0.05, quality="ESTIMATED"),
+    ]
+
+    rows, changed = _merge_window(
+        estimated, window, (StoredSeries({}, 10.0), StoredSeries({}, 1.0)), hour_value_and_cost
+    )
+    assert changed
+    assert [r["state"] for r in rows[0]] == [0.1, 0.5]
+
+    # BC Hydro later finalises the estimate
+    recorded = {r["start"]: StoredHour(r["state"], r["sum"]) for r in rows[0]}
+    recorded_cost = {r["start"]: StoredHour(r["state"], r["sum"]) for r in rows[1]}
+    final = [bch("2026-11-05T00:00:01-08:00", 0.1, 0.01), bch("2026-11-05T01:00:01-08:00", 0.4, 0.04)]
+    rows, changed = _merge_window(
+        final, window, (StoredSeries(recorded, 10.0), StoredSeries(recorded_cost, 1.0)), hour_value_and_cost
+    )
+    assert changed
+    assert [(r["state"], round(r["sum"], 2)) for r in rows[0]] == [(0.4, 10.5)]

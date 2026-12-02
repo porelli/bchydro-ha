@@ -50,10 +50,12 @@
         "description": "Hoe moet de integratie bij BC Hydro naar nieuwe gegevens zoeken? Het volgende scherm bevat de instellingen voor het gekozen schema.",
         "data": {
           "update_mode": "Wanneer controleren",
-          "historical_days": "Historische gegevens (dagen)"
+          "historical_days": "Historische gegevens (dagen)",
+          "daily_days": "Dagcijfers volgen"
         },
         "data_description": {
-          "historical_days": "Hoeveel dagen historische gegevens te importeren voor het Energie Dashboard. Standaard: 7 dagen."
+          "historical_days": "Hoeveel dagen historische gegevens te importeren voor het Energie Dashboard. Standaard: 7 dagen.",
+          "daily_days": "Welke dagen \"gisteren\" en het dagoverzicht gebruiken. Metingen worden nooit verschoven; alleen de indeling van uren in dagen verandert. Ze verschillen alleen als Home Assistant niet op BC-tijd staat, zoals in East Kootenay."
         }
       },
       "daily": {
@@ -141,6 +143,12 @@
         "120": "Elke 2 uur",
         "180": "Elke 3 uur",
         "0": "Pas morgen"
+      }
+    },
+    "daily_days": {
+      "options": {
+        "bc_hydro": "Dagen van BC Hydro (BC-tijd) - gelijk aan het portaal en uw factuur (aanbevolen)",
+        "local": "Tijdzone van Home Assistant - gelijk aan het energiedashboard"
       }
     }
   }

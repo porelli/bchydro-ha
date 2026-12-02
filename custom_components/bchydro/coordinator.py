@@ -1,7 +1,7 @@
 """DataUpdateCoordinator for BC Hydro."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 from zoneinfo import ZoneInfo
 import logging
 from typing import Any
@@ -21,6 +21,8 @@ from .api import BCHydroApiClient, BCHydroApiError, BCHydroAuthError
 from .const import (
     BC_TIME_ZONE,
     CONF_DAILY_CHECK_TIME,
+    CONF_DAILY_DAYS,
+    DAILY_DAYS_LOCAL,
     CONF_DAILY_RETRY,
     CONF_UPDATE_INTERVAL,
     CONF_UPDATE_MODE,
@@ -152,7 +154,18 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
             entry.data.get("account_label", ""),
         )
 
-    def _calculate_daily_from_hourly(self, hourly_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    @property
+    def day_zone(self) -> tzinfo:
+        """The time zone the daily sensors' days are taken in."""
+        if self.config_entry.options.get(CONF_DAILY_DAYS) == DAILY_DAYS_LOCAL:
+            # The attribute, not get_default_time_zone(): that only exists in
+            # newer Home Assistant than the 2024.1 this integration supports
+            return dt_util.DEFAULT_TIME_ZONE
+        return ZoneInfo(BC_TIME_ZONE)
+
+    def _calculate_daily_from_hourly(
+        self, hourly_data: list[dict[str, Any]], zone: tzinfo | None = None
+    ) -> list[dict[str, Any]]:
         """Calculate daily consumption from hourly data.
 
         Args:
@@ -175,12 +188,13 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
                 if not timestamp_str:
                     continue
 
-                # Days follow BC's clock, not the offset on BC Hydro's label
-                # (it wrote -08:00 for a while after BC stayed on UTC-7) nor
-                # Home Assistant's time zone: on Central time a BC day split
-                # in two and "yesterday" showed its last hour (issue #6).
+                # Days follow BC's clock by default, not the offset on BC
+                # Hydro's label (it wrote -08:00 for a while after BC stayed on
+                # UTC-7) nor Home Assistant's time zone: on Central time a BC
+                # day split in two and "yesterday" showed its last hour (issue
+                # #6). The "local" option takes them in HA's time zone (#7).
                 timestamp = datetime.fromisoformat(timestamp_str).astimezone(
-                    ZoneInfo(BC_TIME_ZONE)
+                    zone or ZoneInfo(BC_TIME_ZONE)
                 )
                 date_key = timestamp.date().isoformat()
 
@@ -422,7 +436,7 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
 
                     # Calculate daily consumption from hourly data
                     daily_consumption = self._calculate_daily_from_hourly(
-                        hourly_data["hourly_consumption"]
+                        hourly_data["hourly_consumption"], self.day_zone
                     )
                     consumption_data["daily_consumption"] = daily_consumption
                     self._last_consumption = consumption_data
