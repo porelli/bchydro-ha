@@ -6,6 +6,7 @@ import json
 import logging
 import time
 import uuid
+from zoneinfo import ZoneInfo
 from datetime import datetime
 from typing import Any
 from xml.etree import ElementTree as ET
@@ -69,6 +70,22 @@ CREDENTIAL_REJECTED_MARKERS = (
 RATE_PLAN_NAMES = {
     "RIB": "Residential tiered rate",  # Residential Inclining Block (Step 1/2)
 }
+
+
+def relabel_reading_time(value: str | None, zone: ZoneInfo | None) -> str | None:
+    """Read BC Hydro's clock time in the home's time zone.
+
+    BC Hydro writes readings in the home's local clock time but attaches BC's
+    offset; keep the clock time and use the home's offset instead. None keeps
+    BC Hydro's label as it is, which is right for homes on BC time.
+    """
+    if not value or zone is None:
+        return value
+    try:
+        stamp = datetime.fromisoformat(value)
+    except ValueError:
+        return value
+    return stamp.replace(tzinfo=zone).isoformat()
 
 
 def _login_page_message(page_html: str) -> str:
@@ -135,8 +152,14 @@ class BCHydroApiClient:
         password: str,
         session: ClientSession | None = None,
         account_id: str | None = None,
+        home_time_zone: str | None = None,
     ) -> None:
-        """Initialize the API client."""
+        """Initialize the API client.
+
+        home_time_zone: the home's time zone when it is not BC's (see
+        relabel_reading_time); None reads BC Hydro's timestamps as they are.
+        """
+        self._home_zone = ZoneInfo(home_time_zone) if home_time_zone else None
         self._username = username
         self._password = password
         self._account_id = account_id
@@ -858,8 +881,8 @@ class BCHydroApiClient:
                 for point in series.findall("Point"):
                     cost_val = point.get("cost")
                     consumption_data.append({
-                        "date_time": point.get("dateTime"),
-                        "end_time": point.get("endTime"),
+                        "date_time": relabel_reading_time(point.get("dateTime"), self._home_zone),
+                        "end_time": relabel_reading_time(point.get("endTime"), self._home_zone),
                         "value": float(point.get("value", 0)),
                         "cost": float(cost_val) if cost_val else 0.0,
                         "quality": point.get("quality"),
@@ -875,7 +898,7 @@ class BCHydroApiClient:
                 tier_points = []
                 for point in consumption_elem.findall("Point"):
                     tier_points.append({
-                        "date_time": point.get("dateTime"),
+                        "date_time": relabel_reading_time(point.get("dateTime"), self._home_zone),
                         "value": float(point.get("value", 0)),
                         "quality": point.get("quality"),
                     })

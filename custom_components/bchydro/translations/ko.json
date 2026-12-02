@@ -51,11 +51,11 @@
         "data": {
           "update_mode": "확인 시점",
           "historical_days": "과거 데이터 (일)",
-          "daily_days": "일별 수치 기준"
+          "home_time_zone": "집의 시간대"
         },
         "data_description": {
           "historical_days": "에너지 대시보드에 가져올 과거 데이터 일수. 기본값: 7일.",
-          "daily_days": "\"어제\"와 일별 내역에 사용할 날짜입니다. 검침값은 옮겨지지 않으며 시간을 날짜로 묶는 방식만 바뀝니다. Home Assistant가 BC 시간이 아닐 때(예: East Kootenay)만 차이가 납니다."
+          "home_time_zone": "BC Hydro는 각 시간을 집의 현지 시간으로 기록합니다. 집이 앨버타 시간을 쓴다면(East Kootenay) 이를 선택하세요. 그렇지 않으면 검침값이 한 시간 늦게 표시됩니다. 변경하면 기록된 내역이 한 번 이동합니다."
         }
       },
       "daily": {
@@ -145,10 +145,10 @@
         "0": "내일까지 안 함"
       }
     },
-    "daily_days": {
+    "home_time_zone": {
       "options": {
-        "bc_hydro": "BC Hydro의 날짜(BC 시간) - 포털 및 청구서와 일치(권장)",
-        "local": "Home Assistant 시간대 - 에너지 대시보드와 일치"
+        "bc": "BC 시간(BC 대부분 지역)",
+        "alberta": "앨버타 시간(East Kootenay)"
       }
     }
   }

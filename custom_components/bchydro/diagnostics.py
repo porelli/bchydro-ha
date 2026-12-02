@@ -9,7 +9,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 
-from .const import BC_TIME_ZONE, CONF_DAILY_DAYS, DAILY_DAYS_BC_HYDRO, DOMAIN
+from .const import (
+    APPLIED_HOME_TIME_ZONE,
+    BC_TIME_ZONE,
+    CONF_HOME_TIME_ZONE,
+    DOMAIN,
+    HOME_TZ_BC,
+)
 
 TO_REDACT = {
     CONF_USERNAME,
@@ -61,7 +67,8 @@ async def async_get_config_entry_diagnostics(
             "home_assistant_time_zone": str(hass.config.time_zone),
             "bc_time_zone": BC_TIME_ZONE,
             "update_mode": str(getattr(coordinator, "update_mode", None)),
-            "daily_days": entry.options.get(CONF_DAILY_DAYS, DAILY_DAYS_BC_HYDRO),
+            "home_time_zone": entry.options.get(CONF_HOME_TIME_ZONE, HOME_TZ_BC),
+            "applied_home_time_zone": entry.data.get(APPLIED_HOME_TIME_ZONE, HOME_TZ_BC),
             "next_check": next_check.isoformat() if isinstance(next_check, datetime) else None,
             "last_check_incomplete": bool(getattr(coordinator, "_check_incomplete", False)),
             "failing_since": (

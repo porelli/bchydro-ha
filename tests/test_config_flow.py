@@ -398,7 +398,7 @@ async def test_options_flow_daily_path(hass: HomeAssistant, mock_config_entry) -
 
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     assert result["step_id"] == "init"
-    assert set(_defaults(result)) == {"update_mode", "historical_days", "daily_days"}
+    assert set(_defaults(result)) == {"update_mode", "historical_days", "home_time_zone"}
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"update_mode": "daily", "historical_days": "7"}
@@ -419,7 +419,7 @@ async def test_options_flow_daily_path(hass: HomeAssistant, mock_config_entry) -
         "daily_check_time": "07:30:00",
         "daily_retry_minutes": 30,
         "historical_days": 7,
-        "daily_days": "bc_hydro",
+        "home_time_zone": "bc",
         # Kept, so switching back to fixed interval restores it
         "update_interval": 45,
     }
@@ -449,7 +449,7 @@ async def test_options_flow_interval_path(hass: HomeAssistant, mock_config_entry
         "update_mode": "interval",
         "update_interval": 120,
         "historical_days": 30,
-        "daily_days": "bc_hydro",
+        "home_time_zone": "bc",
         "daily_check_time": "07:15:00",
     }
 

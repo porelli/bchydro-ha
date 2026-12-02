@@ -160,22 +160,23 @@ that choice:
 Existing installations move to the daily schedule unless they had set an update
 interval other than the 60-minute default.
 
-### Which days the daily figures use
+### Homes in the East Kootenay (Alberta time)
 
-BC Hydro labels and totals its days in BC time (UTC-7 all year). Most of BC is
-on that clock, but the East Kootenay keeps Alberta time (UTC-6 all year), so
-there BC Hydro's portal shows an hour that happened at local midnight as
-"11 PM" of the previous day. Every reading is recorded at the moment it was
-taken, so the Energy dashboard always shows it at the right local time.
+BC Hydro writes each hourly reading in the home's local clock time, but always
+attaches BC's UTC offset (UTC-7). That is right for most of BC. The East
+Kootenay keeps Alberta time (UTC-6 all year), so there BC Hydro's offset is an
+hour off and, without the setting below, readings show an hour late in Home
+Assistant.
 
-*Daily figures follow* (first Configure screen) decides only how hours are
-grouped into days for **Yesterday Consumption**, **Yesterday Cost** and the
-daily breakdown:
+*Your home's time zone* (first Configure screen):
 
-- **BC Hydro's days (BC time)** (default) - match the portal and your bill.
-- **Home Assistant's time zone** - match the Energy dashboard's days.
+- **BC time (most of BC)** - the default.
+- **Alberta time (East Kootenay)** - reads BC Hydro's times as Alberta time.
 
-When Home Assistant is on BC time the two are the same.
+Changing it moves your recorded Energy dashboard history once, by exactly one
+hour, so it lines up with your other energy sensors; changing it back moves it
+back. The daily figures ("yesterday" and the daily breakdown) follow your home's
+days, like the portal and the bill.
 
 ## Known Limitations
 

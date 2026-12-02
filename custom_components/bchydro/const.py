@@ -26,12 +26,16 @@ CONF_PASSWORD = "password"
 
 # BC Hydro's days follow BC's clock, whatever time zone Home Assistant runs in
 BC_TIME_ZONE = "America/Vancouver"
-# Which days the daily sensors follow: BC Hydro's (BC time, as in the portal
-# and on the bill) or Home Assistant's time zone (as in the Energy dashboard).
-# They differ in the East Kootenay, which keeps Alberta time (issue #7).
-CONF_DAILY_DAYS = "daily_days"
-DAILY_DAYS_BC_HYDRO = "bc_hydro"
-DAILY_DAYS_LOCAL = "local"
+# The time zone of the home. BC Hydro writes each reading in the home's local
+# clock time but always attaches BC's UTC offset, so for the East Kootenay,
+# which keeps Alberta time, the offset is an hour wrong (issue #7: a heat pump
+# measured in Home Assistant used more than the whole house in one hour).
+CONF_HOME_TIME_ZONE = "home_time_zone"
+HOME_TZ_BC = "bc"
+HOME_TZ_ALBERTA = "alberta"
+HOME_TIME_ZONES = {HOME_TZ_BC: BC_TIME_ZONE, HOME_TZ_ALBERTA: "America/Edmonton"}
+# Recorded in the entry once its statistics follow a home time zone
+APPLIED_HOME_TIME_ZONE = "applied_home_time_zone"
 
 # A day with at least this many hours of readings is complete (23 allows a
 # spring-forward day, should BC ever change clocks again)

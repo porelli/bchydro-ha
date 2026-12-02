@@ -51,11 +51,11 @@
         "data": {
           "update_mode": "检查时机",
           "historical_days": "历史数据（天）",
-          "daily_days": "每日数据依据"
+          "home_time_zone": "您家的时区"
         },
         "data_description": {
           "historical_days": "为能源仪表板导入多少天的历史数据。默认：7 天。",
-          "daily_days": "“昨天”和每日明细使用哪种日期。读数从不移动，只改变小时归入哪一天。只有当 Home Assistant 不使用 BC 时间时（如 East Kootenay）两者才不同。"
+          "home_time_zone": "BC Hydro 按您家的当地时间记录每个小时。如果您家使用艾伯塔时间（East Kootenay），请选择它；否则读数会晚一小时显示。更改后会一次性移动已记录的历史。"
         }
       },
       "daily": {
@@ -145,10 +145,10 @@
         "0": "明天再查"
       }
     },
-    "daily_days": {
+    "home_time_zone": {
       "options": {
-        "bc_hydro": "BC Hydro 的日期（BC 时间）- 与门户和账单一致（推荐）",
-        "local": "Home Assistant 的时区 - 与能源仪表板一致"
+        "bc": "BC 时间（BC 大部分地区）",
+        "alberta": "艾伯塔时间（East Kootenay）"
       }
     }
   }

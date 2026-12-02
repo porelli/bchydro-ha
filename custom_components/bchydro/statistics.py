@@ -1,7 +1,7 @@
 """Statistics recorder for BC Hydro hourly data."""
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 import logging
 from typing import Any, NamedTuple
@@ -553,6 +553,66 @@ async def _async_import_generation(
         new_rows[-1]["sum"],
     )
     async_add_external_statistics(hass, _build_generation_metadata(stats), new_rows)
+
+
+def _shift_rows(
+    rows: Sequence[Mapping[str, Any]], delta: timedelta
+) -> list[StatisticData]:
+    """Move recorded hours by delta, keeping each hour's value.
+
+    The running total is recomputed from the one the history started on. A
+    position the shift leaves behind (the newest hour when moving earlier, the
+    oldest when moving later) gets no usage, so nothing is counted twice.
+    """
+    if not rows:
+        return []
+    old = {
+        datetime.fromtimestamp(row["start"], tz=timezone.utc): float(row.get("state") or 0.0)
+        for row in rows
+    }
+    first = rows[0]
+    total = float(first.get("sum") or 0.0) - float(first.get("state") or 0.0)
+    moved = {start + delta: value for start, value in old.items()}
+    shifted: list[StatisticData] = []
+    for start in sorted(set(moved) | set(old)):
+        value = moved.get(start, 0.0)
+        total += value
+        shifted.append(StatisticData(start=start, state=value, sum=total))
+    return shifted
+
+
+async def async_shift_statistics(
+    hass: HomeAssistant, stats: AccountStatistics, delta: timedelta
+) -> int:
+    """Move an account's whole recorded history by delta (a home time zone change).
+
+    Returns:
+        How many hours were moved.
+    """
+    metadata_energy, metadata_cost = _build_statistics_metadata(stats)
+    series = (
+        (stats.energy_id, metadata_energy),
+        (stats.cost_id, metadata_cost),
+        (generation_statistic_id(stats), _build_generation_metadata(stats)),
+    )
+    found = await get_instance(hass).async_add_executor_job(
+        statistics_during_period,
+        hass,
+        datetime(2000, 1, 1, tzinfo=timezone.utc),
+        None,
+        {statistic_id for statistic_id, _ in series},
+        "hour",
+        None,
+        {"state", "sum"},
+    )
+    moved = 0
+    for statistic_id, metadata in series:
+        shifted = _shift_rows(found.get(statistic_id, []), delta)
+        if shifted:
+            async_add_external_statistics(hass, metadata, shifted)
+            moved = max(moved, len(found[statistic_id]))
+    _LOGGER.info("Moved %d recorded hours by %s for the home's time zone", moved, delta)
+    return moved
 
 
 async def async_import_statistics(

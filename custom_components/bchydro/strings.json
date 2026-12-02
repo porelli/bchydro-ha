@@ -51,11 +51,11 @@
         "data": {
           "update_mode": "When to check",
           "historical_days": "Historical data (days)",
-          "daily_days": "Daily figures follow"
+          "home_time_zone": "Your home's time zone"
         },
         "data_description": {
           "historical_days": "How many days of historical data to import for the Energy Dashboard. Default: 7 days.",
-          "daily_days": "Which days \"yesterday\" and the daily breakdown use. Readings are never moved; this only changes how hours are grouped into days. The two differ only when Home Assistant is not on BC time, as in the East Kootenay."
+          "home_time_zone": "BC Hydro writes each hour in your home's local time. Choose Alberta time if your home keeps it (the East Kootenay); otherwise readings show an hour late. Changing it moves your recorded history once."
         }
       },
       "daily": {
@@ -145,10 +145,10 @@
         "0": "Not until tomorrow"
       }
     },
-    "daily_days": {
+    "home_time_zone": {
       "options": {
-        "bc_hydro": "BC Hydro's days (BC time) - match the portal and your bill (recommended)",
-        "local": "Home Assistant's time zone - match the Energy dashboard"
+        "bc": "BC time (most of BC)",
+        "alberta": "Alberta time (East Kootenay)"
       }
     }
   }

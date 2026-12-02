@@ -51,11 +51,11 @@
         "data": {
           "update_mode": "Cuándo comprobar",
           "historical_days": "Datos históricos (días)",
-          "daily_days": "Las cifras diarias siguen"
+          "home_time_zone": "Zona horaria de su hogar"
         },
         "data_description": {
           "historical_days": "Cuántos días de datos históricos importar para el Panel de Energía. Predeterminado: 7 días.",
-          "daily_days": "Qué días usan \"ayer\" y el desglose diario. Las lecturas nunca se mueven; solo cambia cómo se agrupan las horas en días. Solo difieren si Home Assistant no está en hora de BC, como en East Kootenay."
+          "home_time_zone": "BC Hydro registra cada hora en la hora local de su hogar. Elija la hora de Alberta si su hogar la usa (East Kootenay); de lo contrario, las lecturas aparecen con una hora de retraso. Cambiarla mueve su historial registrado una sola vez."
         }
       },
       "daily": {
@@ -145,10 +145,10 @@
         "0": "No hasta mañana"
       }
     },
-    "daily_days": {
+    "home_time_zone": {
       "options": {
-        "bc_hydro": "Días de BC Hydro (hora de BC): coinciden con el portal y su factura (recomendado)",
-        "local": "Zona horaria de Home Assistant: coincide con el panel de energía"
+        "bc": "Hora de BC (la mayor parte de BC)",
+        "alberta": "Hora de Alberta (East Kootenay)"
       }
     }
   }

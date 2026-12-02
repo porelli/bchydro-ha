@@ -27,10 +27,10 @@ from .api import (
 )
 from .const import (
     CONF_DAILY_CHECK_TIME,
-    CONF_DAILY_DAYS,
     CONF_DAILY_RETRY,
-    DAILY_DAYS_BC_HYDRO,
-    DAILY_DAYS_LOCAL,
+    CONF_HOME_TIME_ZONE,
+    HOME_TZ_ALBERTA,
+    HOME_TZ_BC,
     CONF_UPDATE_INTERVAL,
     CONF_UPDATE_MODE,
     DEFAULT_DAILY_CHECK_TIME,
@@ -411,7 +411,7 @@ class BCHydroOptionsFlowHandler(config_entries.OptionsFlow):
                 CONF_UPDATE_MODE: user_input[CONF_UPDATE_MODE],
                 # The choices are offered as strings (see below), store a number.
                 "historical_days": int(user_input["historical_days"]),
-                CONF_DAILY_DAYS: user_input[CONF_DAILY_DAYS],
+                CONF_HOME_TIME_ZONE: user_input[CONF_HOME_TIME_ZONE],
             }
             if user_input[CONF_UPDATE_MODE] == UPDATE_MODE_INTERVAL:
                 return await self.async_step_interval()
@@ -436,12 +436,12 @@ class BCHydroOptionsFlowHandler(config_entries.OptionsFlow):
                     default=str(options.get("historical_days", 7)),
                 ): vol.In([str(days) for days in HISTORICAL_DAYS_CHOICES]),
                 vol.Required(
-                    CONF_DAILY_DAYS,
-                    default=options.get(CONF_DAILY_DAYS, DAILY_DAYS_BC_HYDRO),
+                    CONF_HOME_TIME_ZONE,
+                    default=options.get(CONF_HOME_TIME_ZONE, HOME_TZ_BC),
                 ): SelectSelector(
                     SelectSelectorConfig(
-                        options=[DAILY_DAYS_BC_HYDRO, DAILY_DAYS_LOCAL],
-                        translation_key=CONF_DAILY_DAYS,
+                        options=[HOME_TZ_BC, HOME_TZ_ALBERTA],
+                        translation_key=CONF_HOME_TIME_ZONE,
                         mode=SelectSelectorMode.LIST,
                     )
                 ),

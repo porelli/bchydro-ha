@@ -21,8 +21,9 @@ from .api import BCHydroApiClient, BCHydroApiError, BCHydroAuthError
 from .const import (
     BC_TIME_ZONE,
     CONF_DAILY_CHECK_TIME,
-    CONF_DAILY_DAYS,
-    DAILY_DAYS_LOCAL,
+    CONF_HOME_TIME_ZONE,
+    HOME_TIME_ZONES,
+    HOME_TZ_BC,
     CONF_DAILY_RETRY,
     CONF_UPDATE_INTERVAL,
     CONF_UPDATE_MODE,
@@ -156,12 +157,9 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
 
     @property
     def day_zone(self) -> tzinfo:
-        """The time zone the daily sensors' days are taken in."""
-        if self.config_entry.options.get(CONF_DAILY_DAYS) == DAILY_DAYS_LOCAL:
-            # The attribute, not get_default_time_zone(): that only exists in
-            # newer Home Assistant than the 2024.1 this integration supports
-            return dt_util.DEFAULT_TIME_ZONE
-        return ZoneInfo(BC_TIME_ZONE)
+        """The home's time zone, which BC Hydro's days (and the bill) follow."""
+        home = self.config_entry.options.get(CONF_HOME_TIME_ZONE, HOME_TZ_BC)
+        return ZoneInfo(HOME_TIME_ZONES.get(home, BC_TIME_ZONE))
 
     def _calculate_daily_from_hourly(
         self, hourly_data: list[dict[str, Any]], zone: tzinfo | None = None
@@ -188,11 +186,11 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
                 if not timestamp_str:
                     continue
 
-                # Days follow BC's clock by default, not the offset on BC
-                # Hydro's label (it wrote -08:00 for a while after BC stayed on
-                # UTC-7) nor Home Assistant's time zone: on Central time a BC
-                # day split in two and "yesterday" showed its last hour (issue
-                # #6). The "local" option takes them in HA's time zone (#7).
+                # Days follow the home's clock (BC time unless set otherwise),
+                # not the offset on BC Hydro's label (it wrote -08:00 for a
+                # while after BC stayed on UTC-7) nor Home Assistant's time
+                # zone: on Central time a BC day split in two and "yesterday"
+                # showed its last hour (issue #6).
                 timestamp = datetime.fromisoformat(timestamp_str).astimezone(
                     zone or ZoneInfo(BC_TIME_ZONE)
                 )

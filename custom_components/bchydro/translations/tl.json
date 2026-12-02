@@ -51,11 +51,11 @@
         "data": {
           "update_mode": "Kailan susuriin",
           "historical_days": "Makasaysayang datos (araw)",
-          "daily_days": "Ang mga pang-araw-araw na bilang ay sumusunod sa"
+          "home_time_zone": "Time zone ng iyong tahanan"
         },
         "data_description": {
           "historical_days": "Ilang araw ng makasaysayang datos ang i-import para sa Energy Dashboard. Default: 7 araw.",
-          "daily_days": "Aling mga araw ang ginagamit ng \"kahapon\" at ng pang-araw-araw na detalye. Hindi kailanman inililipat ang mga reading; ang pagpapangkat lang ng mga oras sa mga araw ang nagbabago. Nagkakaiba lang ang dalawa kapag wala sa oras ng BC ang Home Assistant, gaya sa East Kootenay."
+          "home_time_zone": "Itinatala ng BC Hydro ang bawat oras sa lokal na oras ng iyong tahanan. Piliin ang oras ng Alberta kung iyon ang gamit ng iyong tahanan (East Kootenay); kung hindi, lalabas ang mga reading nang isang oras na huli. Ang pagbabago nito ay minsang maglilipat sa naitalang kasaysayan."
         }
       },
       "daily": {
@@ -145,10 +145,10 @@
         "0": "Hindi hanggang bukas"
       }
     },
-    "daily_days": {
+    "home_time_zone": {
       "options": {
-        "bc_hydro": "Mga araw ng BC Hydro (oras ng BC) - tugma sa portal at sa iyong bill (inirerekomenda)",
-        "local": "Time zone ng Home Assistant - tugma sa Energy dashboard"
+        "bc": "Oras ng BC (karamihan ng BC)",
+        "alberta": "Oras ng Alberta (East Kootenay)"
       }
     }
   }

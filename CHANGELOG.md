@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- *Your home's time zone* option: **BC time** (default) or **Alberta time
+  (East Kootenay)**. BC Hydro writes each reading in the home's local clock
+  time but always attaches BC's UTC offset, so in the East Kootenay, which
+  keeps Alberta time, readings showed an hour late (#7: a heat pump measured in
+  Home Assistant used more than the whole house in one hour). With Alberta time
+  selected, BC Hydro's times are read as Alberta time. Changing the setting
+  moves the recorded history once, by one hour, and changing it back moves it
+  back. The daily figures follow the home's days.
+
+### Removed
+- The *Daily figures follow* option added in 0.3.1. It was based on a wrong
+  reading of #7: for East Kootenay homes, choosing "Home Assistant's time zone"
+  made the daily figures worse. *Your home's time zone* fixes the actual cause.
+  If you changed it, nothing needs doing: the setting is simply ignored.
+
 ## [0.3.1] - 2026-12-01
 
 ### Added

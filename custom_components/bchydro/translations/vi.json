@@ -51,11 +51,11 @@
         "data": {
           "update_mode": "Khi nào kiểm tra",
           "historical_days": "Dữ liệu lịch sử (ngày)",
-          "daily_days": "Số liệu hằng ngày theo"
+          "home_time_zone": "Múi giờ nhà bạn"
         },
         "data_description": {
           "historical_days": "Số ngày dữ liệu lịch sử cần nhập cho Bảng điều khiển Năng lượng. Mặc định: 7 ngày.",
-          "daily_days": "Những ngày mà \"hôm qua\" và bảng chi tiết hằng ngày sử dụng. Số đo không bao giờ bị dời; chỉ cách gom giờ thành ngày thay đổi. Hai lựa chọn chỉ khác nhau khi Home Assistant không dùng giờ BC, như ở East Kootenay."
+          "home_time_zone": "BC Hydro ghi mỗi giờ theo giờ địa phương của nhà bạn. Chọn giờ Alberta nếu nhà bạn dùng giờ đó (East Kootenay); nếu không, số đo sẽ hiển thị trễ một giờ. Thay đổi sẽ dịch chuyển lịch sử đã ghi một lần."
         }
       },
       "daily": {
@@ -145,10 +145,10 @@
         "0": "Không kiểm tra đến ngày mai"
       }
     },
-    "daily_days": {
+    "home_time_zone": {
       "options": {
-        "bc_hydro": "Ngày của BC Hydro (giờ BC) - khớp với cổng thông tin và hóa đơn (khuyến nghị)",
-        "local": "Múi giờ của Home Assistant - khớp với bảng điều khiển Năng lượng"
+        "bc": "Giờ BC (phần lớn BC)",
+        "alberta": "Giờ Alberta (East Kootenay)"
       }
     }
   }

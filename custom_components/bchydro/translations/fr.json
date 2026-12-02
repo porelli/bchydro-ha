@@ -51,11 +51,11 @@
         "data": {
           "update_mode": "Quand vérifier",
           "historical_days": "Données historiques (jours)",
-          "daily_days": "Les chiffres quotidiens suivent"
+          "home_time_zone": "Fuseau horaire de votre domicile"
         },
         "data_description": {
           "historical_days": "Nombre de jours de données historiques à importer pour le tableau de bord Énergie. Par défaut : 7 jours.",
-          "daily_days": "Les jours utilisés par « hier » et le détail quotidien. Les relevés ne sont jamais déplacés ; seul le regroupement des heures en jours change. Les deux ne diffèrent que si Home Assistant n'est pas à l'heure de la C.-B., comme dans l'East Kootenay."
+          "home_time_zone": "BC Hydro inscrit chaque heure à l'heure locale de votre domicile. Choisissez l'heure de l'Alberta si votre domicile l'utilise (East Kootenay) ; sinon les relevés s'affichent avec une heure de retard. La modifier déplace une fois votre historique enregistré."
         }
       },
       "daily": {
@@ -145,10 +145,10 @@
         "0": "Pas avant demain"
       }
     },
-    "daily_days": {
+    "home_time_zone": {
       "options": {
-        "bc_hydro": "Jours de BC Hydro (heure de la C.-B.) - comme le portail et votre facture (recommandé)",
-        "local": "Fuseau horaire de Home Assistant - comme le tableau de bord Énergie"
+        "bc": "Heure de la C.-B. (la majeure partie de la C.-B.)",
+        "alberta": "Heure de l'Alberta (East Kootenay)"
       }
     }
   }
