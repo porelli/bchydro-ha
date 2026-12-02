@@ -169,7 +169,7 @@ async def test_async_setup_entry(
 
     # Should create all sensor entities
     entities = list(call_args[0])
-    assert len(entities) == 12  # 10 data sensors + data arrival time + Peak Saver
+    assert len(entities) == 13  # 10 data sensors + data arrival time + 2 Peak Saver
 
     # Verify all entities are BCHydroSensor instances
     for entity in entities:

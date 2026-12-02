@@ -45,6 +45,7 @@ Want to help translate? Submit a PR with a new translation file in `custom_compo
   energy your meter exported, as the `bchydro:energy_generation` statistic
 - **Peak Saver results**: BC Hydro's verdict, reward, baseline and actual usage
   for your latest Peak Saver event, plus the days the baseline came from
+- **Peak Saver rewards**: what you have earned so far this Peak Saver season
 
 ## Sensors
 
@@ -67,6 +68,12 @@ The integration provides the following sensors:
   averaged) and `recent_events` (the last 10 results). "Devices only" entries
   for enrolled smart devices are left out. Unknown when the account is not
   enrolled in Peak Saver.
+- **Peak Saver Rewards**: what the current Peak Saver season has earned so far
+  ($), as on BC Hydro's Peak Saver Rewards page: event rewards plus any bonus or
+  referral credits. Attributes: `season` (BC Hydro's code, e.g. `FY26-27`),
+  `season_name` (`Winter 2026-27`) and `rewards` (each credit with its `type`,
+  `description`, `date` and `amount`). $0 until the season's first reward;
+  unknown when the account is not enrolled in Peak Saver.
 
 ### Energy dashboard: energy sent to the grid
 

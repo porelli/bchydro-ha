@@ -15,17 +15,22 @@ from custom_components.bchydro.api import (
 )
 from custom_components.bchydro.const import (
     PEAK_SAVER_EVENT_INFO_URL,
+    PEAK_SAVER_REWARDS_URL,
     PEAK_SAVER_TIMELINE_URL,
     SENSOR_PEAK_SAVER_RESULT,
+    SENSOR_PEAK_SAVER_REWARDS,
 )
 from custom_components.bchydro.coordinator import BCHydroDataUpdateCoordinator
 from custom_components.bchydro.peak_saver import (
     _parse_clock,
     latest_result,
     parse_event_info,
+    parse_rewards,
+    parse_season,
     parse_timeline,
     parse_window,
     public_event,
+    read_timeline,
 )
 from custom_components.bchydro.sensor import SENSOR_TYPES, _peak_saver_attributes
 
@@ -55,6 +60,24 @@ EVENT_INFO = {
     "savingPercentage": 72,
     "threshold": 20,
 }
+
+
+# peak-saver-rewards-data.html?seasonCode=FY26-27 after two $3 events (ids replaced)
+REWARDS = {
+    "accountId": "1234567",
+    "profileId": "example",
+    "seasonCode": "FY26-27",
+    "totalRewardsAmount": 6.0,
+    "rewards": [
+        {
+            "type": "REWARD",
+            "description": "Event rewards",
+            "rewardedDate": None,
+            "creditAmount": 6.0,
+        }
+    ],
+}
+CURRENT_SEASON = {"code": "FY26-27", "name": "Winter 2026-27"}
 
 
 def card(date_text: str = "Wednesday, November 25, 2026", body: str = "") -> str:
@@ -195,6 +218,85 @@ def test_parse_event_info_tolerates_odd_answers() -> None:
 
 
 @LAYOUTS
+def test_parse_season(page: str) -> None:
+    assert parse_season(page) == CURRENT_SEASON
+
+
+def test_read_timeline_gives_events_and_season() -> None:
+    events, season = read_timeline(TIMELINE_DESKTOP)
+    assert len(events) == 5
+    assert season == CURRENT_SEASON
+
+
+@pytest.mark.parametrize(
+    ("page", "season"),
+    [
+        # The hidden field wins over the picker's order
+        (
+            '<input id="current-season-code" value=" FY25-26 ">'
+            '<select id="event-filter"><option value="FY26-27">Winter 2026-27</option>'
+            '<option value="FY25-26">Winter 2025-26</option></select>',
+            {"code": "FY25-26", "name": "Winter 2025-26"},
+        ),
+        # An empty hidden field: the picker's first season, named by its text
+        (
+            '<input id="current-season-code" value="">'
+            '<select id="event-filter"><option value="">All</option>'
+            '<option value="FY24-25">Winter 2024-25</option></select>',
+            {"code": "FY24-25", "name": "Winter 2024-25"},
+        ),
+        # A season the picker does not name, and a picker option without a name
+        ('<input id="current-season-code" value="FY27-28">', {"code": "FY27-28", "name": "FY27-28"}),
+        ('<select id="event-filter"><option value="FY23-24"></option></select>', {"code": "FY23-24", "name": "FY23-24"}),
+        # The "Join Peak Saver" page: no season at all
+        ("<html>Join Peak Saver</html>", None),
+        ('<input id="current-season-code">', None),
+    ],
+)
+def test_parse_season_cases(page: str, season: dict[str, str] | None) -> None:
+    assert parse_season(page) == season
+
+
+def test_parse_rewards() -> None:
+    assert parse_rewards(REWARDS) == {
+        "total": 6.0,
+        "rewards": [
+            {"type": "REWARD", "description": "Event rewards", "date": None, "amount": 6.0}
+        ],
+    }
+
+
+def test_parse_rewards_lists_only_credits() -> None:
+    info = {
+        "rewards": [
+            {"type": "REWARD", "description": "Event rewards", "creditAmount": 0.1},
+            {"type": "BONUS", "description": "Season bonus", "rewardedDate": "2027-04-01", "creditAmount": "0.2"},
+            {"type": "REF", "description": "Referral", "creditAmount": 0},
+            {"type": "REWARD", "description": "Adjustment", "creditAmount": -3},
+            {"type": "REWARD", "description": "Pending", "creditAmount": None},
+            {"type": "REWARD", "description": "Garbled", "creditAmount": "n/a"},
+            "not an entry",
+        ]
+    }
+
+    rewards = parse_rewards(info)
+
+    assert rewards is not None
+    assert rewards["total"] == 0.3
+    assert [(r["type"], r["date"], r["amount"]) for r in rewards["rewards"]] == [
+        ("REWARD", None, 0.1),
+        ("BONUS", "2027-04-01", 0.2),
+    ]
+
+
+def test_parse_rewards_tolerates_odd_answers() -> None:
+    assert parse_rewards(None) is None
+    assert parse_rewards([]) is None
+    assert parse_rewards({}) == {"total": 0.0, "rewards": []}
+    assert parse_rewards({"rewards": None}) == {"total": 0.0, "rewards": []}
+
+
+@LAYOUTS
 def test_latest_result_ignores_device_cards(page: str) -> None:
     events = parse_timeline(page)
     latest = latest_result(events)
@@ -314,6 +416,28 @@ async def test_get_event_info_not_json(client: BCHydroApiClient) -> None:
         await client.get_peak_saver_event_info("1234567", "1000369")
 
 
+async def test_get_rewards(client: BCHydroApiClient) -> None:
+    import json
+
+    get = client._provided_session.get  # type: ignore[union-attr]
+    get.return_value = response(text=json.dumps(REWARDS), url=PEAK_SAVER_REWARDS_URL)
+
+    assert await client.get_peak_saver_rewards("FY26-27") == REWARDS
+    assert get.call_args.args[0] == PEAK_SAVER_REWARDS_URL
+    assert get.call_args.kwargs["params"] == {"seasonCode": "FY26-27"}
+
+
+async def test_get_rewards_not_json(client: BCHydroApiClient) -> None:
+    # What BC Hydro sends without a season code: its "service unavailable" page
+    client._provided_session.get.return_value = response(  # type: ignore[union-attr]
+        text="<html>Service unavailable</html>",
+        url="https://app.bchydro.com/BCHCustomerPortal/web/service_unavailable.html",
+    )
+
+    with pytest.raises(BCHydroApiError, match="rewards were not JSON"):
+        await client.get_peak_saver_rewards("FY26-27")
+
+
 # --- Coordinator ---------------------------------------------------------------
 
 
@@ -322,6 +446,7 @@ def coordinator(hass: HomeAssistant, mock_config_entry) -> BCHydroDataUpdateCoor
     api = MagicMock()
     api.get_peak_saver_timeline = AsyncMock(return_value=TIMELINE)
     api.get_peak_saver_event_info = AsyncMock(return_value=EVENT_INFO)
+    api.get_peak_saver_rewards = AsyncMock(return_value=REWARDS)
     return BCHydroDataUpdateCoordinator(hass, api, mock_config_entry)
 
 
@@ -401,10 +526,82 @@ async def test_coordinator_not_enrolled(coordinator: BCHydroDataUpdateCoordinato
 
     result = await coordinator._fetch_peak_saver()
 
-    assert result == {"events": [], "latest": None, "details": {}}
+    assert result == {
+        "events": [],
+        "latest": None,
+        "details": {},
+        "season": None,
+        "rewards": None,
+    }
     description = next(d for d in SENSOR_TYPES if d.key == SENSOR_PEAK_SAVER_RESULT)
     assert description.value_fn({"peak_saver": result}) == "Not enrolled"
     assert description.attr_fn({"peak_saver": result}) == {}  # type: ignore[misc]
+    # No season to ask the rewards for
+    coordinator.client.get_peak_saver_rewards.assert_not_called()
+    rewards = next(d for d in SENSOR_TYPES if d.key == SENSOR_PEAK_SAVER_REWARDS)
+    assert rewards.value_fn({"peak_saver": result}) is None
+
+
+async def test_coordinator_reads_the_season_rewards(
+    coordinator: BCHydroDataUpdateCoordinator,
+) -> None:
+    result = await coordinator._fetch_peak_saver()
+
+    assert result["season"] == CURRENT_SEASON
+    assert result["rewards"]["total"] == 6.0
+    coordinator.client.get_peak_saver_rewards.assert_awaited_once_with("FY26-27")
+
+    # Rewards can change after any event: asked for on every update
+    await coordinator._fetch_peak_saver()
+    assert coordinator.client.get_peak_saver_rewards.await_count == 2
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        {"side_effect": BCHydroApiError("rewards were not JSON")},
+        {"return_value": ["not", "an", "object"]},
+    ],
+    ids=["error", "odd-answer"],
+)
+async def test_coordinator_keeps_the_season_rewards_when_they_fail(
+    coordinator: BCHydroDataUpdateCoordinator, failure: dict
+) -> None:
+    first = await coordinator._fetch_peak_saver()
+    coordinator.client.get_peak_saver_rewards.configure_mock(**failure)
+
+    result = await coordinator._fetch_peak_saver()
+
+    assert result["rewards"] == first["rewards"]
+    assert result["rewards"]["total"] == 6.0
+
+
+async def test_coordinator_does_not_keep_last_seasons_rewards(
+    coordinator: BCHydroDataUpdateCoordinator,
+) -> None:
+    await coordinator._fetch_peak_saver()
+    coordinator.client.get_peak_saver_timeline.return_value = TIMELINE.replace(
+        '<option value="FY26-27" label="Winter 2026-27"></option>',
+        '<option value="FY27-28" label="Winter 2027-28"></option>'
+        '<option value="FY26-27" label="Winter 2026-27"></option>',
+    )
+    coordinator.client.get_peak_saver_rewards.side_effect = BCHydroConnectionError("down")
+
+    result = await coordinator._fetch_peak_saver()
+
+    assert result["season"] == {"code": "FY27-28", "name": "Winter 2027-28"}
+    assert result["rewards"] is None
+
+
+async def test_coordinator_first_rewards_failure_leaves_them_unknown(
+    coordinator: BCHydroDataUpdateCoordinator,
+) -> None:
+    coordinator.client.get_peak_saver_rewards.side_effect = BCHydroConnectionError("down")
+
+    result = await coordinator._fetch_peak_saver()
+
+    assert result["latest"]["status"] == "Successful"
+    assert result["rewards"] is None
 
 
 # --- Sensor ------------------------------------------------------------------
@@ -446,6 +643,39 @@ def test_sensor_without_peak_saver_data() -> None:
     assert _peak_saver_attributes({"peak_saver": {"latest": None}}) == {}
     only_latest = {"peak_saver": {"latest": parse_timeline(TIMELINE)[0]}}
     assert _peak_saver_attributes(only_latest)["recent_events"] == []
+
+
+def test_rewards_sensor() -> None:
+    data = {"peak_saver": {"season": CURRENT_SEASON, "rewards": parse_rewards(REWARDS)}}
+    description = next(d for d in SENSOR_TYPES if d.key == SENSOR_PEAK_SAVER_REWARDS)
+
+    assert description.native_unit_of_measurement == "$"
+    assert description.device_class == "monetary"
+    assert description.value_fn(data) == 6.0
+    assert description.attr_fn(data) == {  # type: ignore[misc]
+        "season": "FY26-27",
+        "season_name": "Winter 2026-27",
+        "rewards": [
+            {"type": "REWARD", "description": "Event rewards", "date": None, "amount": 6.0}
+        ],
+    }
+
+
+def test_rewards_sensor_before_the_first_reward() -> None:
+    """Enrolled, nothing earned yet this season: $0, not unknown."""
+    data = {"peak_saver": {"season": CURRENT_SEASON, "rewards": parse_rewards({"rewards": []})}}
+    description = next(d for d in SENSOR_TYPES if d.key == SENSOR_PEAK_SAVER_REWARDS)
+
+    assert description.value_fn(data) == 0.0
+    assert description.attr_fn(data)["rewards"] == []  # type: ignore[misc]
+
+
+def test_rewards_sensor_without_rewards() -> None:
+    description = next(d for d in SENSOR_TYPES if d.key == SENSOR_PEAK_SAVER_REWARDS)
+
+    assert description.value_fn({}) is None
+    assert description.attr_fn({}) == {}  # type: ignore[misc]
+    assert description.attr_fn({"peak_saver": {"season": None, "rewards": None}}) == {}  # type: ignore[misc]
 
 
 def test_desktop_device_cards_read_their_inner_status() -> None:

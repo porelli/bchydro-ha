@@ -119,6 +119,9 @@
       },
       "peak_saver_result": {
         "name": "Risultato Peak Saver"
+      },
+      "peak_saver_rewards": {
+        "name": "Premi Peak Saver"
       }
     }
   },

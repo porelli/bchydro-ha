@@ -119,6 +119,9 @@
       },
       "peak_saver_result": {
         "name": "Resulta ng Peak Saver"
+      },
+      "peak_saver_rewards": {
+        "name": "Mga gantimpala ng Peak Saver"
       }
     }
   },

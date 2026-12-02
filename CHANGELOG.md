@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   selected, BC Hydro's times are read as Alberta time. Changing the setting
   moves the recorded history once, by one hour, and changing it back moves it
   back. The daily figures follow the home's days.
+- **Peak Saver rewards** sensor: what the current Peak Saver season has earned
+  so far, the total on BC Hydro's Peak Saver Rewards page (event rewards plus
+  any bonus or referral credits), with each credit as an attribute. Read with
+  the timeline: one small JSON request per update, for the season the timeline
+  names. A failed read keeps the season's last total; accounts not enrolled in
+  Peak Saver leave it unknown.
 
 ### Removed
 - The *Daily figures follow* option added in 0.3.1. It was based on a wrong
