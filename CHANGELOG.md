@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-01
+
 ### Added
 - *Daily figures follow* option: the daily sensors ("yesterday" and the daily
   breakdown) can use Home Assistant's time zone instead of BC Hydro's days.
