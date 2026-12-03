@@ -8,6 +8,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- A Repairs warning when the system's time zone data is older than BC's
+  change to permanent UTC-7 (March 2026). Such data still moves BC and Alberta
+  back an hour in November, so the daily figures land an hour off. It names
+  the offsets found and clears once the data is updated and the integration is
+  set up again.
+
+### Fixed
+- History whose hourly values do not match its running totals (as some
+  statistics import tools leave it; the Energy dashboard reads only the totals)
+  no longer shows wrong usage after the 30-day rebuild or a time zone move. An
+  hour BC Hydro no longer reports keeps the usage its total shows, and moving
+  to BC time no longer puts a large jump at the start of the history (#10).
+- Homes set to Alberta time read each reading's time from BC Hydro's own offset
+  plus one hour, and moving the history uses that fixed hour, instead of
+  looking both up in this system's time zone data. In 0.4.0, time zone data
+  older than March 2026 left every Alberta reading an hour late while the
+  history still moved.
+- Dates computed in BC time used a fixed UTC-8, which BC has not used since it
+  stayed on UTC-7 in March 2026: a billing date BC Hydro gives without a time
+  showed an hour off, and data requests carried the wrong offset. They now use
+  BC's time zone, with the offset BC had on that date.
+
+## [0.4.0] - 2026-12-03
+
+### Added
 - *Your home's time zone* option: **BC time** (default) or **Alberta time
   (East Kootenay)**. BC Hydro writes each reading in the home's local clock
   time but always attaches BC's UTC offset, so in the East Kootenay, which
@@ -15,11 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Home Assistant used more than the whole house in one hour). With Alberta time
   selected, BC Hydro's times are read as Alberta time. Changing the setting
   moves the recorded history once, by one hour, and changing it back moves it
-  back. The daily figures follow the home's days.
-- A Repairs warning when the system's time zone data is older than BC's
-  change to permanent UTC-7 (March 2026). Such data still moves BC and Alberta
-  back an hour in November, so the daily figures land an hour off. It names the offsets found and
-  clears once the data is updated and the integration is set up again.
+  back; each hour keeps its reading and running total exactly as stored, so
+  the Energy dashboard's totals are unchanged. The daily figures follow the
+  home's days.
 - **Peak Saver rewards** sensor: what the current Peak Saver season has earned
   so far, the total on BC Hydro's Peak Saver Rewards page (event rewards plus
   any bonus or referral credits), with each credit as an attribute. Read with
@@ -32,22 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reading of #7: for East Kootenay homes, choosing "Home Assistant's time zone"
   made the daily figures worse. *Your home's time zone* fixes the actual cause.
   If you changed it, nothing needs doing: the setting is simply ignored.
-
-### Fixed
-- History whose hourly values do not match its running totals (as some
-  statistics import tools leave it; the Energy dashboard reads only the totals)
-  no longer shows wrong usage after the 30-day rebuild or a time zone move.
-  An hour BC Hydro no longer reports keeps the usage its total shows, and
-  moving to BC time no longer puts one large negative hour at the start of the
-  history.
-- Homes set to Alberta time read each reading's time from BC Hydro's own
-  offset plus one hour, and moving the history uses that fixed hour, instead of
-  looking both up in this system's time zone data. Data older than March 2026
-  no longer puts every Alberta reading an hour late.
-- Dates computed in BC time used a fixed UTC-8, which BC has not used since it
-  stayed on UTC-7 in March 2026: a billing date BC Hydro gives without a time
-  showed an hour off, and data requests carried the wrong offset. They now use
-  BC's time zone, with the offset BC had on that date.
 
 ## [0.3.1] - 2026-12-01
 
