@@ -129,6 +129,10 @@
     "update_failing": {
       "title": "BC Hydro ne se met pas à jour",
       "description": "L'intégration BC Hydro ({title}) n'a pas pu obtenir de données depuis {hours} heures. Elle réessaie toutes les heures, et ce message disparaîtra dès qu'une mise à jour réussira.\n\nDernière erreur : {error}\n\nSi cela dure plus d'une journée, veuillez le signaler avec vos journaux sur {issue_tracker}."
+    },
+    "stale_time_zone_data": {
+      "title": "Les données de fuseau horaire sont obsolètes",
+      "description": "Les données de fuseau horaire de ce système sont antérieures au passage de la C.-B. à UTC-7 permanent en mars 2026. Pour décembre 2026, elles donnent l'heure de la C.-B. à {bc_offset} et celle de l'Alberta à {alberta_offset}, au lieu de UTC-07:00 et UTC-06:00.\n\nTant qu'elles ne sont pas mises à jour, les chiffres quotidiens (hier et la répartition par jour) sont décalés d'une heure, tout comme les relevés horaires des foyers réglés sur l'heure de l'Alberta. L'horloge de Home Assistant elle-même peut aussi être décalée d'une heure.\n\nMettez à jour Home Assistant (ou, hors des installations Home Assistant OS et conteneur, le paquet tzdata de votre système) et redémarrez. Ce message disparaît dès que les données sont à jour."
     }
   },
   "selector": {

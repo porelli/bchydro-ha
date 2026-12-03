@@ -129,6 +129,10 @@
     "update_failing": {
       "title": "BC Hydro가 업데이트되지 않음",
       "description": "BC Hydro 통합({title})이 {hours}시간 동안 데이터를 가져오지 못했습니다. 매시간 다시 시도하며, 업데이트가 성공하면 이 메시지는 사라집니다.\n\n마지막 오류: {error}\n\n하루 이상 지속되면 로그와 함께 {issue_tracker} 에 신고해 주세요."
+    },
+    "stale_time_zone_data": {
+      "title": "시간대 데이터가 오래되었습니다",
+      "description": "이 시스템의 시간대 데이터는 2026년 3월 BC가 UTC-7을 영구 사용하도록 바뀌기 전의 것입니다. 2026년 12월에 대해 BC 시간을 {bc_offset}, 앨버타 시간을 {alberta_offset}(으)로 나타내며, 올바른 값은 UTC-07:00과 UTC-06:00입니다.\n\n업데이트하기 전까지 일별 수치(어제 및 일별 내역)가 한 시간 어긋나며, 앨버타 시간으로 설정된 가정의 시간별 검침값도 마찬가지입니다. Home Assistant 자체의 시계도 한 시간 어긋날 수 있습니다.\n\nHome Assistant를 업데이트(Home Assistant OS 및 컨테이너 설치가 아닌 경우 시스템의 tzdata 패키지를 업데이트)하고 다시 시작하세요. 데이터가 최신 상태가 되면 이 메시지는 사라집니다."
     }
   },
   "selector": {

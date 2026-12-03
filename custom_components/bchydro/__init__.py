@@ -11,14 +11,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import issue_registry as ir
 from .api import BCHydroApiClient, BCHydroApiError, BCHydroAuthError
 from .const import (
     APPLIED_HOME_TIME_ZONE,
     CONF_HOME_TIME_ZONE,
     DOMAIN,
     HOME_TIME_ZONES,
+    HOME_TZ_ALBERTA,
     HOME_TZ_BC,
     KEEPALIVE_INTERVAL_MINUTES,
+    PERMANENT_UTC_OFFSET_HOURS,
+    STALE_TIME_ZONE_DATA_ISSUE,
 )
 from .coordinator import (
     ARRIVALS_STORAGE_VERSION,
@@ -36,6 +40,7 @@ type BCHydroConfigEntry = ConfigEntry[BCHydroDataUpdateCoordinator]
 
 async def async_setup_entry(hass: HomeAssistant, entry: BCHydroConfigEntry) -> bool:
     """Set up BC Hydro from a config entry."""
+    async_check_time_zone_data(hass)
     username: str = entry.data[CONF_USERNAME]
     password: str = entry.data[CONF_PASSWORD]
     # Set when the login holds several accounts (see the config flow)
@@ -129,6 +134,61 @@ async def async_reload_entry(hass: HomeAssistant, entry: BCHydroConfigEntry) -> 
     """Reload config entry when options change."""
     await hass.config_entries.async_reload(entry.entry_id)
 
+
+
+def winter_offsets() -> dict[str, timedelta]:
+    """The UTC offset this system's time zone data gives each home zone in winter.
+
+    December 2026 is after BC and Alberta stopped changing clocks, so current
+    data gives UTC-7 and UTC-6; data from before March 2026 still gives the old
+    standard time, an hour earlier.
+    """
+    winter = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
+    return {
+        home: ZoneInfo(zone).utcoffset(winter) or timedelta(0)
+        for home, zone in HOME_TIME_ZONES.items()
+    }
+
+
+def async_check_time_zone_data(hass: HomeAssistant) -> None:
+    """Warn in Repairs while the time zone data predates BC's March 2026 change.
+
+    With such data the daily figures (in either zone) and, for Alberta homes,
+    the hourly readings land an hour off. The issue clears once the data is
+    current and the integration is set up again.
+    """
+    found = winter_offsets()
+    if all(
+        found[home] == timedelta(hours=hours)
+        for home, hours in PERMANENT_UTC_OFFSET_HOURS.items()
+    ):
+        ir.async_delete_issue(hass, DOMAIN, STALE_TIME_ZONE_DATA_ISSUE)
+        return
+
+    def utc(offset: timedelta) -> str:
+        return timezone(offset).tzname(None)  # "UTC-08:00"
+
+    _LOGGER.warning(
+        "This system's time zone data predates BC's change to permanent UTC-7 "
+        "(March 2026): it gives BC %s and Alberta %s for December 2026. Daily "
+        "figures, and readings for Alberta homes, will be an hour off until it "
+        "is updated",
+        utc(found[HOME_TZ_BC]),
+        utc(found[HOME_TZ_ALBERTA]),
+    )
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        STALE_TIME_ZONE_DATA_ISSUE,
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=STALE_TIME_ZONE_DATA_ISSUE,
+        translation_placeholders={
+            "bc_offset": utc(found[HOME_TZ_BC]),
+            "alberta_offset": utc(found[HOME_TZ_ALBERTA]),
+        },
+    )
 
 
 def home_time_zone_shift(applied: str, wanted: str) -> timedelta:

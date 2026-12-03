@@ -36,6 +36,11 @@ CONF_HOME_TIME_ZONE = "home_time_zone"
 HOME_TZ_BC = "bc"
 HOME_TZ_ALBERTA = "alberta"
 HOME_TIME_ZONES = {HOME_TZ_BC: BC_TIME_ZONE, HOME_TZ_ALBERTA: "America/Edmonton"}
+#: The UTC offsets BC and Alberta have kept since March 8 2026. Time zone data
+#: older than that change still moves both clocks back in November.
+PERMANENT_UTC_OFFSET_HOURS = {HOME_TZ_BC: -7, HOME_TZ_ALBERTA: -6}
+#: Repairs issue raised while the system's time zone data predates that change
+STALE_TIME_ZONE_DATA_ISSUE = "stale_time_zone_data"
 # Recorded in the entry once its statistics follow a home time zone
 APPLIED_HOME_TIME_ZONE = "applied_home_time_zone"
 

@@ -129,6 +129,10 @@
     "update_failing": {
       "title": "BC Hydro không cập nhật",
       "description": "Tích hợp BC Hydro ({title}) đã không lấy được dữ liệu trong {hours} giờ. Nó tiếp tục thử lại mỗi giờ và thông báo này sẽ biến mất khi cập nhật thành công.\n\nLỗi gần nhất: {error}\n\nNếu tình trạng kéo dài hơn một ngày, vui lòng báo cáo kèm nhật ký tại {issue_tracker}."
+    },
+    "stale_time_zone_data": {
+      "title": "Dữ liệu múi giờ đã lỗi thời",
+      "description": "Dữ liệu múi giờ của hệ thống này cũ hơn thay đổi của BC sang UTC-7 cố định vào tháng 3 năm 2026. Với tháng 12 năm 2026, nó cho giờ BC là {bc_offset} và giờ Alberta là {alberta_offset}, thay vì UTC-07:00 và UTC-06:00.\n\nCho đến khi được cập nhật, số liệu hằng ngày (hôm qua và chi tiết theo ngày) lệch một giờ, các chỉ số theo giờ của những nhà đặt giờ Alberta cũng vậy. Đồng hồ của chính Home Assistant cũng có thể lệch một giờ.\n\nHãy cập nhật Home Assistant (hoặc, ngoài các bản cài Home Assistant OS và container, gói tzdata của hệ thống) rồi khởi động lại. Thông báo này sẽ biến mất khi dữ liệu được cập nhật."
     }
   },
   "selector": {

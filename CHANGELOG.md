@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   selected, BC Hydro's times are read as Alberta time. Changing the setting
   moves the recorded history once, by one hour, and changing it back moves it
   back. The daily figures follow the home's days.
+- A Repairs warning when the system's time zone data is older than BC's
+  change to permanent UTC-7 (March 2026). Such data still moves BC and Alberta
+  back an hour in November, so the daily figures, and the hourly readings of
+  homes set to Alberta time, land an hour off. It names the offsets found and
+  clears once the data is updated and the integration is set up again.
 - **Peak Saver rewards** sensor: what the current Peak Saver season has earned
   so far, the total on BC Hydro's Peak Saver Rewards page (event rewards plus
   any bonus or referral credits), with each credit as an attribute. Read with

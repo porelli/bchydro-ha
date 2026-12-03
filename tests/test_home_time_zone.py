@@ -349,3 +349,48 @@ async def test_shift_moves_energy_cost_and_generation(hass: HomeAssistant) -> No
     assert [(r["start"].hour, r["state"], r["sum"]) for r in energy] == [
         (9, 1.0, 101.0), (10, 2.0, 103.0), (11, 0.0, 103.0)
     ]
+
+
+# --- time zone data older than BC's March 2026 change ---------------------------------
+
+
+def _stale_issue(hass: HomeAssistant):
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.bchydro.const import DOMAIN, STALE_TIME_ZONE_DATA_ISSUE
+
+    return ir.async_get(hass).async_get_issue(DOMAIN, STALE_TIME_ZONE_DATA_ISSUE)
+
+
+def test_this_systems_time_zone_data_knows_the_permanent_offsets() -> None:
+    from custom_components.bchydro import winter_offsets
+
+    assert winter_offsets() == {"bc": timedelta(hours=-7), "alberta": timedelta(hours=-6)}
+
+
+async def test_stale_time_zone_data_is_reported_in_repairs_until_updated(
+    hass: HomeAssistant, mock_config_entry_data, mock_account_profile_data
+) -> None:
+    # What tzdata from before March 2026 gives for December 2026
+    old = {"bc": timedelta(hours=-8), "alberta": timedelta(hours=-7)}
+    entry = create_config_entry(title="BC Hydro (test@example.com)", data=mock_config_entry_data)
+    with patch("custom_components.bchydro.winter_offsets", return_value=old):
+        await _setup(hass, entry, mock_account_profile_data)
+
+    issue = _stale_issue(hass)
+    assert issue is not None
+    assert issue.translation_key == "stale_time_zone_data"
+    assert issue.translation_placeholders == {"bc_offset": "UTC-08:00", "alberta_offset": "UTC-07:00"}
+
+    # Updated data: the next setup clears it
+    await hass.config_entries.async_unload(entry.entry_id)
+    await _setup_existing(hass, entry, mock_account_profile_data)
+    assert _stale_issue(hass) is None
+
+
+async def test_current_time_zone_data_raises_nothing(
+    hass: HomeAssistant, mock_config_entry_data, mock_account_profile_data
+) -> None:
+    entry = create_config_entry(title="BC Hydro (test@example.com)", data=mock_config_entry_data)
+    await _setup(hass, entry, mock_account_profile_data)
+    assert _stale_issue(hass) is None
