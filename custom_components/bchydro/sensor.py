@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 import logging
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -26,6 +27,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
     ATTR_ACCOUNT_TYPE,
+    BC_TIME_ZONE,
     ATTR_BILLING_END,
     ATTR_BILLING_START,
     ATTR_DAILY_CONSUMPTION,
@@ -122,11 +124,9 @@ def _parse_billing_date(date_str: str | None) -> datetime | None:
 
     try:
         # Try "Dec 25, 2025" format
-        from datetime import timezone, timedelta
         dt = datetime.strptime(date_str, "%b %d, %Y")
-        # Add Pacific timezone (UTC-8)
-        pacific_tz = timezone(timedelta(hours=-8))
-        return dt.replace(tzinfo=pacific_tz)
+        # Midnight in BC, at the offset BC had on that day
+        return dt.replace(tzinfo=ZoneInfo(BC_TIME_ZONE))
     except (ValueError, TypeError):
         return None
 

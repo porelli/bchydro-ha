@@ -129,6 +129,10 @@
     "update_failing": {
       "title": "Hindi nag-a-update ang BC Hydro",
       "description": "Hindi nakakuha ng data ang BC Hydro integration ({title}) sa loob ng {hours} oras. Patuloy itong sumusubok bawat oras, at mawawala ang mensaheng ito kapag nagtagumpay ang isang update.\n\nHuling error: {error}\n\nKung tumagal ito nang higit sa isang araw, pakiulat ito kasama ang iyong mga log sa {issue_tracker}."
+    },
+    "stale_time_zone_data": {
+      "title": "Luma na ang datos ng time zone",
+      "description": "Mas luma ang datos ng time zone ng sistemang ito kaysa sa paglipat ng BC sa permanenteng UTC-7 noong Marso 2026. Para sa Disyembre 2026, ibinibigay nito ang oras ng BC bilang {bc_offset} at ang oras ng Alberta bilang {alberta_offset}, sa halip na UTC-07:00 at UTC-06:00.\n\nHangga't hindi ito naa-update, isang oras na mali ang mga pang-araw-araw na bilang (kahapon at ang breakdown bawat araw). Maaaring isang oras ding mali ang orasan ng Home Assistant mismo.\n\nI-update ang Home Assistant (o, sa labas ng mga install na Home Assistant OS at container, ang tzdata package ng iyong sistema) at i-restart. Mawawala ang mensaheng ito kapag bago na ang datos."
     }
   },
   "selector": {

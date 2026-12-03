@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 import logging
 from typing import Any, NamedTuple
+from zoneinfo import ZoneInfo
 
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import (
@@ -18,7 +19,7 @@ from homeassistant.components.recorder.statistics import (
 from homeassistant.const import UnitOfEnergy
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN
+from .const import BC_TIME_ZONE, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -472,15 +473,19 @@ def _merge_window(
 
     rows: list[list[StatisticData]] = [[] for _ in stored]
     totals = [series.base for series in stored]
+    # The recorded total before each hour: an hour BC Hydro does not report
+    # keeps the usage its total shows (what the Energy dashboard reads), not its
+    # state, which another tool may have written as something else.
+    recorded = [series.base for series in stored]
     first_change: int | None = None
     for start in sorted(set(fresh) | set(stored[0].hours)):
-        if start in fresh:
-            values = fresh[start]
-        else:
-            values = tuple(
-                series.hours[start].state if start in series.hours else 0.0
-                for series in stored
-            )
+        kept = []
+        for index, series in enumerate(stored):
+            hour = series.hours.get(start)
+            kept.append(hour.sum - recorded[index] if hour else 0.0)
+            if hour:
+                recorded[index] = hour.sum
+        values = fresh[start] if start in fresh else tuple(kept)
         for index, (series, value) in enumerate(zip(stored, values)):
             totals[index] += value
             old = series.hours.get(start)
@@ -576,7 +581,12 @@ def _shift_rows(
         for row in rows
     }
     first_state, first_sum = old[min(old)]
-    total = first_sum - first_state
+    # The total before the history began, for a position left behind at the
+    # oldest end. Home Assistant counts the oldest hour's usage as its whole
+    # total, so that position and the first reading split the first total
+    # between them. A state another tool wrote (negative, or more than the
+    # whole total) is not a reading: clamped, neither part can go negative.
+    total = first_sum - min(max(first_state, 0.0), max(first_sum, 0.0))
     moved = {start + delta: hour for start, hour in old.items()}
     shifted: list[StatisticData] = []
     for start in sorted(set(moved) | set(old)):
@@ -640,8 +650,8 @@ async def async_import_statistics(
         stats: The statistic ids this account writes to
     """
     try:
-        # BC Hydro operates on Pacific time, so we need to use that for date calculations
-        pacific_tz = timezone(timedelta(hours=-8))
+        # BC Hydro operates on BC time (UTC-8/-7 until March 2026, UTC-7 since)
+        pacific_tz = ZoneInfo(BC_TIME_ZONE)
         now = datetime.now(tz=pacific_tz)
         full_history_start = now - timedelta(days=historical_days)
 

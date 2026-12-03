@@ -39,16 +39,29 @@ XML = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def test_relabel_keeps_the_clock_time_and_uses_the_home_offset() -> None:
-    assert relabel_reading_time("2026-11-29T04:00:01-07:00", ALBERTA) == "2026-11-29T04:00:01-06:00"
+    assert relabel_reading_time("2026-11-29T04:00:01-07:00", 1) == "2026-11-29T04:00:01-06:00"
     # Homes on BC time keep BC Hydro's label as it is
-    assert relabel_reading_time("2026-11-29T04:00:01-07:00", None) == "2026-11-29T04:00:01-07:00"
-    assert relabel_reading_time(None, ALBERTA) is None
-    assert relabel_reading_time("not a time", ALBERTA) == "not a time"
+    assert relabel_reading_time("2026-11-29T04:00:01-07:00", 0) == "2026-11-29T04:00:01-07:00"
+    assert relabel_reading_time(None, 1) is None
+    assert relabel_reading_time("not a time", 1) == "not a time"
+    # No offset to start from: left as it is
+    assert relabel_reading_time("2026-11-29T04:00:01", 1) == "2026-11-29T04:00:01"
+
+
+def test_relabel_follows_bc_hydros_own_offset() -> None:
+    """BC Hydro's offset, not this system's time zone data, decides the result.
+
+    A winter reading from before March 2026 carries -08:00 (Alberta was -07:00
+    then); one since carries -07:00 (Alberta -06:00). Old time zone data would
+    put the second at -07:00, an hour late.
+    """
+    assert relabel_reading_time("2025-12-01T04:00:01-08:00", 1) == "2025-12-01T04:00:01-07:00"
+    assert relabel_reading_time("2026-12-01T04:00:01-07:00", 1) == "2026-12-01T04:00:01-06:00"
 
 
 async def test_alberta_home_reads_bc_hydros_times_in_alberta_time() -> None:
     """The 4 AM reading belongs at 4 AM Alberta time, an hour earlier than before."""
-    client = BCHydroApiClient("a@example.com", "pw", home_time_zone="America/Edmonton")
+    client = BCHydroApiClient("a@example.com", "pw", home_hours_ahead_of_bc=1)
 
     data = client._parse_consumption_xml(XML, "hourly")
 
@@ -134,6 +147,25 @@ def test_moving_history_with_a_gap_adds_no_usage() -> None:
     ]
 
 
+def test_moving_later_with_a_negative_oldest_state_adds_no_jump() -> None:
+    """A negative state is not a reading: the position left behind keeps the oldest total."""
+    rows = [_row(10, -5.0, 101.0), _row(11, -3.0, 103.0)]
+
+    shifted = _shift_rows(rows, timedelta(hours=1))
+
+    assert [(r["start"].hour, r["sum"]) for r in shifted] == [(10, 101.0), (11, 101.0), (12, 103.0)]
+
+
+def test_moving_later_with_an_oversized_oldest_state_adds_no_dip() -> None:
+    """A state larger than the whole first total is not a reading either."""
+    rows = [_row(10, 500.0, 101.0), _row(11, 2.0, 103.0)]
+
+    shifted = _shift_rows(rows, timedelta(hours=1))
+
+    # The left-behind position starts from 0 rather than -399
+    assert [(r["start"].hour, r["sum"]) for r in shifted] == [(10, 0.0), (11, 101.0), (12, 103.0)]
+
+
 def test_nothing_recorded_moves_nothing() -> None:
     assert _shift_rows([], timedelta(hours=-1)) == []
 
@@ -169,7 +201,7 @@ async def test_choosing_alberta_time_moves_history_once(
 
     api_class, shift = await _setup(hass, entry, mock_account_profile_data)
 
-    assert api_class.call_args.kwargs["home_time_zone"] == "America/Edmonton"
+    assert api_class.call_args.kwargs["home_hours_ahead_of_bc"] == 1
     shift.assert_awaited_once()
     assert shift.call_args.args[2] == timedelta(hours=-1)
     assert entry.data["applied_home_time_zone"] == "alberta"
@@ -205,7 +237,7 @@ async def test_bc_homes_never_move_history(
 
     api_class, shift = await _setup(hass, entry, mock_account_profile_data)
 
-    assert api_class.call_args.kwargs["home_time_zone"] is None
+    assert api_class.call_args.kwargs["home_hours_ahead_of_bc"] == 0
     shift.assert_not_awaited()
 
 
@@ -340,3 +372,48 @@ async def test_shift_moves_energy_cost_and_generation(hass: HomeAssistant) -> No
     assert [(r["start"].hour, r["state"], r["sum"]) for r in energy] == [
         (9, 1.0, 101.0), (10, 2.0, 103.0), (11, 0.0, 103.0)
     ]
+
+
+# --- time zone data older than BC's March 2026 change ---------------------------------
+
+
+def _stale_issue(hass: HomeAssistant):
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.bchydro.const import DOMAIN, STALE_TIME_ZONE_DATA_ISSUE
+
+    return ir.async_get(hass).async_get_issue(DOMAIN, STALE_TIME_ZONE_DATA_ISSUE)
+
+
+def test_this_systems_time_zone_data_knows_the_permanent_offsets() -> None:
+    from custom_components.bchydro import winter_offsets
+
+    assert winter_offsets() == {"bc": timedelta(hours=-7), "alberta": timedelta(hours=-6)}
+
+
+async def test_stale_time_zone_data_is_reported_in_repairs_until_updated(
+    hass: HomeAssistant, mock_config_entry_data, mock_account_profile_data
+) -> None:
+    # What tzdata from before March 2026 gives for December 2026
+    old = {"bc": timedelta(hours=-8), "alberta": timedelta(hours=-7)}
+    entry = create_config_entry(title="BC Hydro (test@example.com)", data=mock_config_entry_data)
+    with patch("custom_components.bchydro.winter_offsets", return_value=old):
+        await _setup(hass, entry, mock_account_profile_data)
+
+    issue = _stale_issue(hass)
+    assert issue is not None
+    assert issue.translation_key == "stale_time_zone_data"
+    assert issue.translation_placeholders == {"bc_offset": "UTC-08:00", "alberta_offset": "UTC-07:00"}
+
+    # Updated data: the next setup clears it
+    await hass.config_entries.async_unload(entry.entry_id)
+    await _setup_existing(hass, entry, mock_account_profile_data)
+    assert _stale_issue(hass) is None
+
+
+async def test_current_time_zone_data_raises_nothing(
+    hass: HomeAssistant, mock_config_entry_data, mock_account_profile_data
+) -> None:
+    entry = create_config_entry(title="BC Hydro (test@example.com)", data=mock_config_entry_data)
+    await _setup(hass, entry, mock_account_profile_data)
+    assert _stale_issue(hass) is None

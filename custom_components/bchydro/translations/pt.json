@@ -129,6 +129,10 @@
     "update_failing": {
       "title": "BC Hydro não está atualizando",
       "description": "A integração da BC Hydro ({title}) não consegue obter dados há {hours} horas. Ela continua tentando a cada hora, e esta mensagem desaparece quando uma atualização for bem-sucedida.\n\nÚltimo erro: {error}\n\nSe isso durar mais de um dia, informe com seus logs em {issue_tracker}."
+    },
+    "stale_time_zone_data": {
+      "title": "Os dados de fuso horário estão desatualizados",
+      "description": "Os dados de fuso horário deste sistema são anteriores à mudança da BC para UTC-7 permanente em março de 2026. Para dezembro de 2026, indicam a hora da BC como {bc_offset} e a de Alberta como {alberta_offset}, em vez de UTC-07:00 e UTC-06:00.\n\nAté serem atualizados, os valores diários (ontem e o detalhamento por dia) ficam uma hora deslocados. O próprio relógio do Home Assistant também pode estar uma hora deslocado.\n\nAtualize o Home Assistant (ou, fora das instalações Home Assistant OS e em contêiner, o pacote tzdata do seu sistema) e reinicie. Esta mensagem desaparece quando os dados estiverem atualizados."
     }
   },
   "selector": {

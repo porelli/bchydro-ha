@@ -129,6 +129,10 @@
     "update_failing": {
       "title": "BC Hydro is not updating",
       "description": "The BC Hydro integration ({title}) has not been able to get data for {hours} hours. It keeps retrying every hour, and this message disappears once an update succeeds.\n\nLast error: {error}\n\nIf this lasts more than a day, please report it with your logs at {issue_tracker}."
+    },
+    "stale_time_zone_data": {
+      "title": "Time zone data is out of date",
+      "description": "This system's time zone data is older than BC's change to permanent UTC-7 in March 2026. For December 2026 it gives BC time as {bc_offset} and Alberta time as {alberta_offset}, instead of UTC-07:00 and UTC-06:00.\n\nUntil it is updated, the daily figures (yesterday and the daily breakdown) are an hour off. Home Assistant's own clock may be an hour off too.\n\nUpdate Home Assistant (or, outside the Home Assistant OS and container installs, your system's tzdata package) and restart. This message disappears once the data is current."
     }
   },
   "selector": {

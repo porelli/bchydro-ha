@@ -215,3 +215,25 @@ def test_estimated_readings_are_recorded_and_later_corrected() -> None:
     )
     assert changed
     assert [(r["state"], round(r["sum"], 2)) for r in rows[0]] == [(0.4, 10.5)]
+
+
+def test_hour_not_reported_keeps_the_usage_its_total_shows() -> None:
+    """An hour BC Hydro leaves out keeps its total's step, whatever its state says.
+
+    Another import tool can leave a state that is not the hour's usage; the
+    Energy dashboard reads the totals, so the rebuilt totals must follow them.
+    """
+    window = utc(5, 8)
+    recorded_energy = stored([(utc(5, 8), -9.0, 10.1), (utc(5, 9), -7.0, 10.3), (utc(5, 10), 0.0, 10.6)])
+    recorded_cost = stored([(utc(5, 8), 0.01, 1.01), (utc(5, 9), 0.02, 1.03), (utc(5, 10), 0.03, 1.06)])
+    # BC Hydro serves only the last hour, with a revised value
+    current = [bch("2026-11-05T02:00:01-08:00", 0.5, 0.05)]
+
+    energy, _, changed = merge(current, window, recorded_energy, recorded_cost, 10.0, 1.0)
+
+    assert changed
+    assert [(r["start"], round(r["state"], 2), round(r["sum"], 2)) for r in energy] == [
+        (utc(5, 8), 0.1, 10.1),
+        (utc(5, 9), 0.2, 10.3),
+        (utc(5, 10), 0.5, 10.8),
+    ]
