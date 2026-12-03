@@ -134,6 +134,15 @@ def test_moving_history_with_a_gap_adds_no_usage() -> None:
     ]
 
 
+def test_moving_later_with_a_negative_oldest_state_adds_no_jump() -> None:
+    """A negative state is not a reading: the position left behind keeps the oldest total."""
+    rows = [_row(10, -5.0, 101.0), _row(11, -3.0, 103.0)]
+
+    shifted = _shift_rows(rows, timedelta(hours=1))
+
+    assert [(r["start"].hour, r["sum"]) for r in shifted] == [(10, 101.0), (11, 101.0), (12, 103.0)]
+
+
 def test_nothing_recorded_moves_nothing() -> None:
     assert _shift_rows([], timedelta(hours=-1)) == []
 

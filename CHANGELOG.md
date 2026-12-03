@@ -29,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   made the daily figures worse. *Your home's time zone* fixes the actual cause.
   If you changed it, nothing needs doing: the setting is simply ignored.
 
+### Fixed
+- History whose hourly values do not match its running totals (as some
+  statistics import tools leave it; the Energy dashboard reads only the totals)
+  no longer shows wrong usage after the 30-day rebuild or a time zone move.
+  An hour BC Hydro no longer reports keeps the usage its total shows, and
+  moving to BC time no longer puts one large negative hour at the start of the
+  history.
+
 ## [0.3.1] - 2026-12-01
 
 ### Added

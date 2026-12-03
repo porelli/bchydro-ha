@@ -472,15 +472,19 @@ def _merge_window(
 
     rows: list[list[StatisticData]] = [[] for _ in stored]
     totals = [series.base for series in stored]
+    # The recorded total before each hour: an hour BC Hydro does not report
+    # keeps the usage its total shows (what the Energy dashboard reads), not its
+    # state, which another tool may have written as something else.
+    recorded = [series.base for series in stored]
     first_change: int | None = None
     for start in sorted(set(fresh) | set(stored[0].hours)):
-        if start in fresh:
-            values = fresh[start]
-        else:
-            values = tuple(
-                series.hours[start].state if start in series.hours else 0.0
-                for series in stored
-            )
+        kept = []
+        for index, series in enumerate(stored):
+            hour = series.hours.get(start)
+            kept.append(hour.sum - recorded[index] if hour else 0.0)
+            if hour:
+                recorded[index] = hour.sum
+        values = fresh[start] if start in fresh else tuple(kept)
         for index, (series, value) in enumerate(zip(stored, values)):
             totals[index] += value
             old = series.hours.get(start)
@@ -576,7 +580,10 @@ def _shift_rows(
         for row in rows
     }
     first_state, first_sum = old[min(old)]
-    total = first_sum - first_state
+    # The total before the history began, for a position left behind at the
+    # oldest end. A negative state is not a reading (another tool wrote it), so
+    # it cannot make that position's total jump.
+    total = first_sum - max(first_state, 0.0)
     moved = {start + delta: hour for start, hour in old.items()}
     shifted: list[StatisticData] = []
     for start in sorted(set(moved) | set(old)):
