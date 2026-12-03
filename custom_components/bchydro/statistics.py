@@ -582,9 +582,11 @@ def _shift_rows(
     }
     first_state, first_sum = old[min(old)]
     # The total before the history began, for a position left behind at the
-    # oldest end. A negative state is not a reading (another tool wrote it), so
-    # it cannot make that position's total jump.
-    total = first_sum - max(first_state, 0.0)
+    # oldest end. Home Assistant counts the oldest hour's usage as its whole
+    # total, so that position and the first reading split the first total
+    # between them. A state another tool wrote (negative, or more than the
+    # whole total) is not a reading: clamped, neither part can go negative.
+    total = first_sum - min(max(first_state, 0.0), max(first_sum, 0.0))
     moved = {start + delta: hour for start, hour in old.items()}
     shifted: list[StatisticData] = []
     for start in sorted(set(moved) | set(old)):

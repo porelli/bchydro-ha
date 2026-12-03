@@ -156,6 +156,16 @@ def test_moving_later_with_a_negative_oldest_state_adds_no_jump() -> None:
     assert [(r["start"].hour, r["sum"]) for r in shifted] == [(10, 101.0), (11, 101.0), (12, 103.0)]
 
 
+def test_moving_later_with_an_oversized_oldest_state_adds_no_dip() -> None:
+    """A state larger than the whole first total is not a reading either."""
+    rows = [_row(10, 500.0, 101.0), _row(11, 2.0, 103.0)]
+
+    shifted = _shift_rows(rows, timedelta(hours=1))
+
+    # The left-behind position starts from 0 rather than -399
+    assert [(r["start"].hour, r["sum"]) for r in shifted] == [(10, 0.0), (11, 101.0), (12, 103.0)]
+
+
 def test_nothing_recorded_moves_nothing() -> None:
     assert _shift_rows([], timedelta(hours=-1)) == []
 
