@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
 ### Added
 - *Your home's time zone* option: **BC time** (default) or **Alberta time
   (East Kootenay)**. BC Hydro writes each reading in the home's local clock
@@ -15,7 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Home Assistant used more than the whole house in one hour). With Alberta time
   selected, BC Hydro's times are read as Alberta time. Changing the setting
   moves the recorded history once, by one hour, and changing it back moves it
-  back. The daily figures follow the home's days.
+  back; each hour keeps its reading and running total exactly as stored, so
+  the Energy dashboard's totals are unchanged. The daily figures follow the
+  home's days.
 - **Peak Saver rewards** sensor: what the current Peak Saver season has earned
   so far, the total on BC Hydro's Peak Saver Rewards page (event rewards plus
   any bonus or referral credits), with each credit as an attribute. Read with
