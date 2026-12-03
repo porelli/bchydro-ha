@@ -132,7 +132,7 @@
     },
     "stale_time_zone_data": {
       "title": "時區資料已過時",
-      "description": "此系統的時區資料早於 2026 年 3 月 BC 改為永久使用 UTC-7 的變更。對於 2026 年 12 月，它給出的 BC 時間為 {bc_offset}，亞伯達時間為 {alberta_offset}，而正確的是 UTC-07:00 和 UTC-06:00。\n\n在更新之前，每日數據（昨天和每日明細）會相差一小時，設定為亞伯達時間的住宅的每小時讀數也會如此。Home Assistant 本身的時鐘也可能相差一小時。\n\n請更新 Home Assistant（如果不是 Home Assistant OS 或容器安裝，請更新系統的 tzdata 套件）並重新啟動。資料更新後此訊息會消失。"
+      "description": "此系統的時區資料早於 2026 年 3 月 BC 改為永久使用 UTC-7 的變更。對於 2026 年 12 月，它給出的 BC 時間為 {bc_offset}，亞伯達時間為 {alberta_offset}，而正確的是 UTC-07:00 和 UTC-06:00。\n\n在更新之前，每日數據（昨天和每日明細）會相差一小時。Home Assistant 本身的時鐘也可能相差一小時。\n\n請更新 Home Assistant（如果不是 Home Assistant OS 或容器安裝，請更新系統的 tzdata 套件）並重新啟動。資料更新後此訊息會消失。"
     }
   },
   "selector": {

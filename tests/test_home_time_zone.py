@@ -39,16 +39,29 @@ XML = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def test_relabel_keeps_the_clock_time_and_uses_the_home_offset() -> None:
-    assert relabel_reading_time("2026-11-29T04:00:01-07:00", ALBERTA) == "2026-11-29T04:00:01-06:00"
+    assert relabel_reading_time("2026-11-29T04:00:01-07:00", 1) == "2026-11-29T04:00:01-06:00"
     # Homes on BC time keep BC Hydro's label as it is
-    assert relabel_reading_time("2026-11-29T04:00:01-07:00", None) == "2026-11-29T04:00:01-07:00"
-    assert relabel_reading_time(None, ALBERTA) is None
-    assert relabel_reading_time("not a time", ALBERTA) == "not a time"
+    assert relabel_reading_time("2026-11-29T04:00:01-07:00", 0) == "2026-11-29T04:00:01-07:00"
+    assert relabel_reading_time(None, 1) is None
+    assert relabel_reading_time("not a time", 1) == "not a time"
+    # No offset to start from: left as it is
+    assert relabel_reading_time("2026-11-29T04:00:01", 1) == "2026-11-29T04:00:01"
+
+
+def test_relabel_follows_bc_hydros_own_offset() -> None:
+    """BC Hydro's offset, not this system's time zone data, decides the result.
+
+    A winter reading from before March 2026 carries -08:00 (Alberta was -07:00
+    then); one since carries -07:00 (Alberta -06:00). Old time zone data would
+    put the second at -07:00, an hour late.
+    """
+    assert relabel_reading_time("2025-12-01T04:00:01-08:00", 1) == "2025-12-01T04:00:01-07:00"
+    assert relabel_reading_time("2026-12-01T04:00:01-07:00", 1) == "2026-12-01T04:00:01-06:00"
 
 
 async def test_alberta_home_reads_bc_hydros_times_in_alberta_time() -> None:
     """The 4 AM reading belongs at 4 AM Alberta time, an hour earlier than before."""
-    client = BCHydroApiClient("a@example.com", "pw", home_time_zone="America/Edmonton")
+    client = BCHydroApiClient("a@example.com", "pw", home_hours_ahead_of_bc=1)
 
     data = client._parse_consumption_xml(XML, "hourly")
 
@@ -178,7 +191,7 @@ async def test_choosing_alberta_time_moves_history_once(
 
     api_class, shift = await _setup(hass, entry, mock_account_profile_data)
 
-    assert api_class.call_args.kwargs["home_time_zone"] == "America/Edmonton"
+    assert api_class.call_args.kwargs["home_hours_ahead_of_bc"] == 1
     shift.assert_awaited_once()
     assert shift.call_args.args[2] == timedelta(hours=-1)
     assert entry.data["applied_home_time_zone"] == "alberta"
@@ -214,7 +227,7 @@ async def test_bc_homes_never_move_history(
 
     api_class, shift = await _setup(hass, entry, mock_account_profile_data)
 
-    assert api_class.call_args.kwargs["home_time_zone"] is None
+    assert api_class.call_args.kwargs["home_hours_ahead_of_bc"] == 0
     shift.assert_not_awaited()
 
 

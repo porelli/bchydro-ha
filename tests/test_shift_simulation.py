@@ -69,7 +69,7 @@ class Meter:
     def label(self, instant: datetime) -> str:
         """BC Hydro's label: the home's clock time with BC's offset for that time."""
         clock = instant.astimezone(ALBERTA).replace(tzinfo=BC)
-        return relabel_reading_time(clock.isoformat(), self.home_zone)
+        return relabel_reading_time(clock.isoformat(), 0 if self.home_zone is None else 1)
 
     async def get_consumption_data(self, start_date: datetime, end_date: datetime, **_: Any) -> dict:
         start = start_date.astimezone(UTC).replace(minute=0, second=0, microsecond=0)

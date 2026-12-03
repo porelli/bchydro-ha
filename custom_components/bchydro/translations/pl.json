@@ -132,7 +132,7 @@
     },
     "stale_time_zone_data": {
       "title": "Dane stref czasowych są nieaktualne",
-      "description": "Dane stref czasowych w tym systemie pochodzą sprzed przejścia BC na stały czas UTC-7 w marcu 2026. Dla grudnia 2026 podają czas BC jako {bc_offset}, a czas Alberty jako {alberta_offset}, zamiast UTC-07:00 i UTC-06:00.\n\nDopóki nie zostaną zaktualizowane, dane dzienne (wczoraj i podział na dni) są przesunięte o godzinę, podobnie jak odczyty godzinowe domów ustawionych na czas Alberty. Zegar samego Home Assistanta też może być przesunięty o godzinę.\n\nZaktualizuj Home Assistanta (lub, poza instalacjami Home Assistant OS i w kontenerze, pakiet tzdata w systemie) i uruchom go ponownie. Ten komunikat zniknie, gdy dane będą aktualne."
+      "description": "Dane stref czasowych w tym systemie pochodzą sprzed przejścia BC na stały czas UTC-7 w marcu 2026. Dla grudnia 2026 podają czas BC jako {bc_offset}, a czas Alberty jako {alberta_offset}, zamiast UTC-07:00 i UTC-06:00.\n\nDopóki nie zostaną zaktualizowane, dane dzienne (wczoraj i podział na dni) są przesunięte o godzinę. Zegar samego Home Assistanta też może być przesunięty o godzinę.\n\nZaktualizuj Home Assistanta (lub, poza instalacjami Home Assistant OS i w kontenerze, pakiet tzdata w systemie) i uruchom go ponownie. Ten komunikat zniknie, gdy dane będą aktualne."
     }
   },
   "selector": {

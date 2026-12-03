@@ -132,7 +132,7 @@
     },
     "stale_time_zone_data": {
       "title": "Tijdzonegegevens zijn verouderd",
-      "description": "De tijdzonegegevens van dit systeem zijn ouder dan de overstap van BC naar permanent UTC-7 in maart 2026. Voor december 2026 geven ze de BC-tijd als {bc_offset} en de Alberta-tijd als {alberta_offset}, in plaats van UTC-07:00 en UTC-06:00.\n\nTot ze zijn bijgewerkt, liggen de dagcijfers (gisteren en het overzicht per dag) een uur verkeerd, net als de uurmetingen van woningen die op Alberta-tijd staan. Ook de klok van Home Assistant zelf kan een uur afwijken.\n\nWerk Home Assistant bij (of, buiten installaties met Home Assistant OS en containers, het tzdata-pakket van uw systeem) en herstart. Deze melding verdwijnt zodra de gegevens actueel zijn."
+      "description": "De tijdzonegegevens van dit systeem zijn ouder dan de overstap van BC naar permanent UTC-7 in maart 2026. Voor december 2026 geven ze de BC-tijd als {bc_offset} en de Alberta-tijd als {alberta_offset}, in plaats van UTC-07:00 en UTC-06:00.\n\nTot ze zijn bijgewerkt, liggen de dagcijfers (gisteren en het overzicht per dag) een uur verkeerd. Ook de klok van Home Assistant zelf kan een uur afwijken.\n\nWerk Home Assistant bij (of, buiten installaties met Home Assistant OS en containers, het tzdata-pakket van uw systeem) en herstart. Deze melding verdwijnt zodra de gegevens actueel zijn."
     }
   },
   "selector": {

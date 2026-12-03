@@ -132,7 +132,7 @@
     },
     "stale_time_zone_data": {
       "title": "Luma na ang datos ng time zone",
-      "description": "Mas luma ang datos ng time zone ng sistemang ito kaysa sa paglipat ng BC sa permanenteng UTC-7 noong Marso 2026. Para sa Disyembre 2026, ibinibigay nito ang oras ng BC bilang {bc_offset} at ang oras ng Alberta bilang {alberta_offset}, sa halip na UTC-07:00 at UTC-06:00.\n\nHangga't hindi ito naa-update, isang oras na mali ang mga pang-araw-araw na bilang (kahapon at ang breakdown bawat araw), pati ang mga oras-oras na reading ng mga bahay na naka-set sa oras ng Alberta. Maaaring isang oras ding mali ang orasan ng Home Assistant mismo.\n\nI-update ang Home Assistant (o, sa labas ng mga install na Home Assistant OS at container, ang tzdata package ng iyong sistema) at i-restart. Mawawala ang mensaheng ito kapag bago na ang datos."
+      "description": "Mas luma ang datos ng time zone ng sistemang ito kaysa sa paglipat ng BC sa permanenteng UTC-7 noong Marso 2026. Para sa Disyembre 2026, ibinibigay nito ang oras ng BC bilang {bc_offset} at ang oras ng Alberta bilang {alberta_offset}, sa halip na UTC-07:00 at UTC-06:00.\n\nHangga't hindi ito naa-update, isang oras na mali ang mga pang-araw-araw na bilang (kahapon at ang breakdown bawat araw). Maaaring isang oras ding mali ang orasan ng Home Assistant mismo.\n\nI-update ang Home Assistant (o, sa labas ng mga install na Home Assistant OS at container, ang tzdata package ng iyong sistema) at i-restart. Mawawala ang mensaheng ito kapag bago na ang datos."
     }
   },
   "selector": {

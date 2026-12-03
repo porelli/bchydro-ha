@@ -132,7 +132,7 @@
     },
     "stale_time_zone_data": {
       "title": "Os dados de fuso horário estão desatualizados",
-      "description": "Os dados de fuso horário deste sistema são anteriores à mudança da BC para UTC-7 permanente em março de 2026. Para dezembro de 2026, indicam a hora da BC como {bc_offset} e a de Alberta como {alberta_offset}, em vez de UTC-07:00 e UTC-06:00.\n\nAté serem atualizados, os valores diários (ontem e o detalhamento por dia) ficam uma hora deslocados, assim como as leituras horárias das casas configuradas com a hora de Alberta. O próprio relógio do Home Assistant também pode estar uma hora deslocado.\n\nAtualize o Home Assistant (ou, fora das instalações Home Assistant OS e em contêiner, o pacote tzdata do seu sistema) e reinicie. Esta mensagem desaparece quando os dados estiverem atualizados."
+      "description": "Os dados de fuso horário deste sistema são anteriores à mudança da BC para UTC-7 permanente em março de 2026. Para dezembro de 2026, indicam a hora da BC como {bc_offset} e a de Alberta como {alberta_offset}, em vez de UTC-07:00 e UTC-06:00.\n\nAté serem atualizados, os valores diários (ontem e o detalhamento por dia) ficam uma hora deslocados. O próprio relógio do Home Assistant também pode estar uma hora deslocado.\n\nAtualize o Home Assistant (ou, fora das instalações Home Assistant OS e em contêiner, o pacote tzdata do seu sistema) e reinicie. Esta mensagem desaparece quando os dados estiverem atualizados."
     }
   },
   "selector": {

@@ -55,7 +55,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BCHydroConfigEntry) -> b
         password=password,
         account_id=account_id,
         # BC Hydro's labels are right for homes on BC time; only relabel others
-        home_time_zone=None if home == HOME_TZ_BC else HOME_TIME_ZONES[home],
+        home_hours_ahead_of_bc=hours_ahead_of_bc(home),
     )
 
     try:
@@ -153,9 +153,9 @@ def winter_offsets() -> dict[str, timedelta]:
 def async_check_time_zone_data(hass: HomeAssistant) -> None:
     """Warn in Repairs while the time zone data predates BC's March 2026 change.
 
-    With such data the daily figures (in either zone) and, for Alberta homes,
-    the hourly readings land an hour off. The issue clears once the data is
-    current and the integration is set up again.
+    With such data the daily figures (in either zone) land an hour off; the
+    hourly readings do not use it. The issue clears once the data is current
+    and the integration is set up again.
     """
     found = winter_offsets()
     if all(
@@ -171,8 +171,7 @@ def async_check_time_zone_data(hass: HomeAssistant) -> None:
     _LOGGER.warning(
         "This system's time zone data predates BC's change to permanent UTC-7 "
         "(March 2026): it gives BC %s and Alberta %s for December 2026. Daily "
-        "figures, and readings for Alberta homes, will be an hour off until it "
-        "is updated",
+        "figures will be an hour off until it is updated",
         utc(found[HOME_TZ_BC]),
         utc(found[HOME_TZ_ALBERTA]),
     )
@@ -195,12 +194,15 @@ def home_time_zone_shift(applied: str, wanted: str) -> timedelta:
     """How far recorded hours move when the home's time zone changes.
 
     A reading BC Hydro labels with clock time T was recorded at T in the old
-    zone and belongs at T in the new one.
+    zone and belongs at T in the new one. Both zones keep a fixed offset since
+    March 2026, so this does not depend on this system's time zone data.
     """
-    now = datetime.now(tz=timezone.utc)
-    old = ZoneInfo(HOME_TIME_ZONES[applied]).utcoffset(now) or timedelta(0)
-    new = ZoneInfo(HOME_TIME_ZONES[wanted]).utcoffset(now) or timedelta(0)
-    return old - new
+    return timedelta(hours=hours_ahead_of_bc(applied) - hours_ahead_of_bc(wanted))
+
+
+def hours_ahead_of_bc(home: str) -> int:
+    """How far the home's clock runs ahead of BC's (always 1 for Alberta)."""
+    return PERMANENT_UTC_OFFSET_HOURS[home] - PERMANENT_UTC_OFFSET_HOURS[HOME_TZ_BC]
 
 
 async def _async_apply_home_time_zone(
