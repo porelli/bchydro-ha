@@ -1,7 +1,18 @@
 <!-- Trimmed and anonymised from the desktop layout of BC Hydro's Peak Saver
      timeline (Nov 2026): what the integration receives, since it does not
      send the BCHydroMobile cookie. Account id and usage numbers replaced with made-up values. -->
-<html><body><div class="ps-timeline">
+<html><body>
+<input type="hidden" id="profile-active" value="true" />
+<input type="hidden" id="current-season-code"
+    value="FY26-27" />
+<input type="hidden" id="countdown-timer-start-date" value="" />
+<input type="hidden" id="countdown-timer-end-date" value="" />
+<div class="ps-events-filter-container">
+<select id="event-filter" class="ps-events-dropdown">
+<option value="FY26-27" label="Winter 2026-27" />
+</select>
+</div>
+<div class="ps-timeline">
 <div class="ps-event-card FY26-27">
 <div class="ps-event-header">
 <div class="ps-event-header-left">

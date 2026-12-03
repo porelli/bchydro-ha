@@ -34,7 +34,7 @@ from .const import (
     UPDATE_MODE_DAILY,
     UPDATE_MODE_INTERVAL,
 )
-from .peak_saver import latest_result, parse_event_info, parse_timeline
+from .peak_saver import latest_result, parse_event_info, parse_rewards, read_timeline
 from .schedule import (
     ArrivalTracker,
     has_latest_batch,
@@ -247,7 +247,7 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
             page = await self.client.get_peak_saver_timeline()
             if not isinstance(page, str):
                 raise BCHydroApiError(f"unexpected timeline answer {type(page).__name__}")
-            events = parse_timeline(page)
+            events, season = read_timeline(page)
         except Exception as err:  # noqa: BLE001 - optional extra, keep the rest
             if self._peak_saver_failing:
                 _LOGGER.debug("Still failing to get Peak Saver results: %s", err)
@@ -280,8 +280,40 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
                 else:
                     self._peak_saver_details[latest["event_id"]] = details
 
-        self._last_peak_saver = {"events": events, "latest": latest, "details": details}
+        rewards = await self._fetch_peak_saver_rewards(season)
+
+        self._last_peak_saver = {
+            "events": events,
+            "latest": latest,
+            "details": details,
+            "season": season,
+            "rewards": rewards,
+        }
         return self._last_peak_saver
+
+    async def _fetch_peak_saver_rewards(
+        self, season: dict[str, str] | None
+    ) -> dict[str, Any] | None:
+        """The current season's rewards so far.
+
+        None for a login that is not enrolled (its timeline has no season). If
+        BC Hydro does not answer, the last rewards read for the same season are
+        kept.
+        """
+        if season is None:
+            return None
+        try:
+            rewards = parse_rewards(
+                await self.client.get_peak_saver_rewards(season["code"])
+            )
+        except Exception as err:  # noqa: BLE001 - optional extra, keep the rest
+            _LOGGER.debug("Could not get Peak Saver rewards: %s", err)
+            rewards = None
+        if rewards is not None:
+            return rewards
+        if self._last_peak_saver.get("season") == season:
+            return self._last_peak_saver.get("rewards")
+        return None
 
     @property
     def wants_keepalive(self) -> bool:

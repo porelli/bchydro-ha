@@ -24,6 +24,7 @@ from .const import (
     LOGIN_GOTO_URL,
     LOGIN_URL,
     PEAK_SAVER_EVENT_INFO_URL,
+    PEAK_SAVER_REWARDS_URL,
     PEAK_SAVER_TIMELINE_URL,
 )
 
@@ -863,6 +864,20 @@ class BCHydroApiClient:
             return json.loads(text)
         except ValueError as err:
             raise BCHydroApiError(f"Peak Saver event details were not JSON: {err}") from err
+
+    async def get_peak_saver_rewards(self, season_code: str) -> Any:
+        """BC Hydro's Peak Saver rewards for one season ("FY26-27").
+
+        An unknown season code gets an empty list; a missing one BC Hydro's
+        "service unavailable" page, which is not JSON.
+        """
+        text = await self._get_portal_text(
+            PEAK_SAVER_REWARDS_URL, params={"seasonCode": season_code}
+        )
+        try:
+            return json.loads(text)
+        except ValueError as err:
+            raise BCHydroApiError(f"Peak Saver rewards were not JSON: {err}") from err
 
     def _parse_consumption_xml(self, xml_text: str, granularity: str = "daily") -> dict[str, Any]:
         """Parse consumption XML response."""

@@ -39,6 +39,7 @@ from .const import (
     SENSOR_BILLING_PERCENTAGE,
     SENSOR_DATA_ARRIVAL_TIME,
     SENSOR_PEAK_SAVER_RESULT,
+    SENSOR_PEAK_SAVER_REWARDS,
     SENSOR_BILLING_PERIOD_START,
     SENSOR_CONSUMPTION_TO_DATE,
     SENSOR_COST_TO_DATE,
@@ -164,6 +165,28 @@ def _peak_saver_attributes(data: dict[str, Any]) -> dict[str, Any]:
         for event in household_events(peak_saver.get("events") or [])[:RECENT_EVENTS]
     ]
     return attrs
+
+
+def _peak_saver_rewards(data: dict[str, Any]) -> float | None:
+    """The current season's Peak Saver rewards so far, in dollars.
+
+    Unknown until they have been read, and for a login that is not enrolled.
+    """
+    rewards = (data.get("peak_saver") or {}).get("rewards")
+    return rewards["total"] if rewards else None
+
+
+def _peak_saver_rewards_attributes(data: dict[str, Any]) -> dict[str, Any]:
+    """Which season the rewards are for, and each credit BC Hydro lists."""
+    peak_saver = data.get("peak_saver") or {}
+    rewards = peak_saver.get("rewards")
+    if not rewards:
+        return {}
+    return {
+        "season": peak_saver["season"]["code"],
+        "season_name": peak_saver["season"]["name"],
+        "rewards": rewards["rewards"],
+    }
 
 
 SENSOR_TYPES: tuple[BCHydroSensorEntityDescription, ...] = (
@@ -338,6 +361,17 @@ SENSOR_TYPES: tuple[BCHydroSensorEntityDescription, ...] = (
         icon="mdi:transmission-tower-export",
         value_fn=_peak_saver_state,
         attr_fn=_peak_saver_attributes,
+    ),
+    BCHydroSensorEntityDescription(
+        # The current season's Peak Saver rewards so far, as on BC Hydro's
+        # Rewards page (event rewards, bonuses, referrals)
+        key=SENSOR_PEAK_SAVER_REWARDS,
+        translation_key="peak_saver_rewards",
+        native_unit_of_measurement=CURRENCY_DOLLAR,
+        device_class=SensorDeviceClass.MONETARY,
+        icon="mdi:piggy-bank-outline",
+        value_fn=_peak_saver_rewards,
+        attr_fn=_peak_saver_rewards_attributes,
     ),
 )
 

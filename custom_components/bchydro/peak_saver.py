@@ -14,6 +14,11 @@ Both are read.
 Each event has one card for the household's result and, when smart devices
 are enrolled, extra "Completed / Devices only" cards for the same window. The
 device cards carry no result of their own and are marked ``devices_only``.
+
+The timeline also names the current season (``FY26-27``), the code the
+season's rewards are asked for with (peak-saver-rewards-data.html).
+Logins that are not enrolled get the "Join Peak Saver" page instead, which
+names no season.
 """
 from __future__ import annotations
 
@@ -172,15 +177,80 @@ def _parse_card(card: Tag) -> dict[str, Any] | None:
     }
 
 
-def parse_timeline(page_html: str) -> list[dict[str, Any]]:
+def _soup(page: str | BeautifulSoup) -> BeautifulSoup:
+    """The page parsed once: the timeline is large (about 480 kB)."""
+    return page if isinstance(page, BeautifulSoup) else BeautifulSoup(page, "html.parser")
+
+
+def parse_timeline(page: str | BeautifulSoup) -> list[dict[str, Any]]:
     """Every event card on the timeline page, newest first as BC Hydro lists them."""
-    soup = BeautifulSoup(page_html, "html.parser")
     events: list[dict[str, Any]] = []
-    for card in soup.select(".ps-event-card"):
+    for card in _soup(page).select(".ps-event-card"):
         event = _parse_card(card)
         if event is not None:
             events.append(event)
     return events
+
+
+def parse_season(page: str | BeautifulSoup) -> dict[str, str] | None:
+    """The current season: its code (for the rewards request) and its name.
+
+    The desktop page names it in a hidden ``#current-season-code``; otherwise it
+    is the first season in the picker. None when the page has neither, as the
+    "Join Peak Saver" page that logins which are not enrolled get.
+    """
+    soup = _soup(page)
+    names: dict[str, str] = {}
+    for option in soup.select("#event-filter option"):
+        code = str(option.get("value") or "").strip()
+        if code:
+            names.setdefault(code, str(option.get("label") or _text(option) or code))
+    hidden = soup.select_one("#current-season-code")
+    code = str(hidden.get("value") or "").strip() if hidden else ""
+    code = code or next(iter(names), "")
+    if not code:
+        return None
+    return {"code": code, "name": names.get(code, code)}
+
+
+def read_timeline(page_html: str) -> tuple[list[dict[str, Any]], dict[str, str] | None]:
+    """The timeline's events and current season, parsing the page once."""
+    soup = _soup(page_html)
+    return parse_timeline(soup), parse_season(soup)
+
+
+def _amount(value: Any) -> float | None:
+    """A credit amount as a number, or None if it is not one."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_rewards(info: Any) -> dict[str, Any] | None:
+    """The useful part of peak-saver-rewards-data.html's JSON answer.
+
+    Like BC Hydro's Rewards page, only credits above zero are listed and the
+    total is their sum. None if the answer is not BC Hydro's usual object.
+    """
+    if not isinstance(info, dict):
+        return None
+    rewards: list[dict[str, Any]] = []
+    for entry in info.get("rewards") or []:
+        if not isinstance(entry, dict):
+            continue
+        amount = _amount(entry.get("creditAmount"))
+        if amount is None or amount <= 0:
+            continue
+        rewards.append(
+            {
+                "type": entry.get("type"),
+                "description": entry.get("description"),
+                "date": entry.get("rewardedDate"),
+                "amount": amount,
+            }
+        )
+    return {"total": round(float(sum(r["amount"] for r in rewards)), 2), "rewards": rewards}
 
 
 def parse_event_info(info: Any) -> dict[str, Any]:
