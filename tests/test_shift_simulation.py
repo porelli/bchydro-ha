@@ -33,7 +33,8 @@ from custom_components.bchydro.statistics import (
 
 UTC = timezone.utc
 ALBERTA = ZoneInfo("America/Edmonton")
-BC_OFFSET = timezone(timedelta(hours=-7))  # the offset BC Hydro always attaches
+# BC Hydro attaches BC's offset: UTC-8 in winter until March 8 2026, UTC-7 since
+BC = ZoneInfo("America/Vancouver")
 ENERGY = LEGACY_STATISTICS.energy_id
 COST = LEGACY_STATISTICS.cost_id
 EARLIER = timedelta(hours=-1)  # BC time -> Alberta time
@@ -66,8 +67,8 @@ class Meter:
         self.home_zone: ZoneInfo | None = None  # the integration's setting: None = BC time
 
     def label(self, instant: datetime) -> str:
-        """BC Hydro's label: the home's clock time with BC's offset."""
-        clock = instant.astimezone(ALBERTA).replace(tzinfo=BC_OFFSET)
+        """BC Hydro's label: the home's clock time with BC's offset for that time."""
+        clock = instant.astimezone(ALBERTA).replace(tzinfo=BC)
         return relabel_reading_time(clock.isoformat(), self.home_zone)
 
     async def get_consumption_data(self, start_date: datetime, end_date: datetime, **_: Any) -> dict:
@@ -277,3 +278,25 @@ async def test_dashboard_after_moving_a_history_with_a_corrupt_state(
     assert rows[0][0] <= meter.last_real - timedelta(days=59)  # old history kept
     problems = _dashboard_problems(rows, expected)
     assert problems == [], f"{len(problems)} problems, first: {problems[:3]}"
+
+
+async def test_moving_with_history_across_bcs_last_clock_change(recorder_mock, hass, freezer) -> None:
+    """Ten days around March 8 2026, when BC and Alberta both moved to permanent time.
+
+    BC Hydro's offset changes from -08:00 to -07:00 inside the history, and
+    Alberta's from -07:00 to -06:00 an hour earlier, so an Alberta reading is
+    an hour late on the BC setting on either side of the change.
+    """
+    freezer.move_to("2026-03-13 18:00:00+00:00")
+    meter = Meter()
+    assert meter.first < datetime(2026, 3, 8, 9, tzinfo=UTC) < meter.last_real
+    assert meter.label(meter.first).endswith("-08:00")
+    assert meter.label(meter.last_real).endswith("-07:00")
+    await _import(hass, meter, 7)
+    rows = await _recorded(hass, ENERGY)
+    assert _problems(rows, _window(meter.placed(LATER), rows[0][0])) == []
+
+    await _migrate(hass, meter, ALBERTA, EARLIER, 7)
+
+    rows = await _recorded(hass, ENERGY)
+    assert _problems(rows, _window(meter.placed(timedelta(0)), rows[0][0])) == []

@@ -448,8 +448,7 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
                 # Fetch only last 10 days of hourly data for daily attributes
                 # (we show 7 days in attributes, 10 gives buffer)
                 now = datetime.now(tz=timezone.utc)
-                pacific_tz = timezone(timedelta(hours=-8))
-                end_date = now.astimezone(pacific_tz)
+                end_date = now.astimezone(ZoneInfo(BC_TIME_ZONE))
                 start_date = end_date - timedelta(days=10)
 
                 hourly_data = await self.client.get_consumption_data(

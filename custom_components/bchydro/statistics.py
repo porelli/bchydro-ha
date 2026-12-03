@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 import logging
 from typing import Any, NamedTuple
+from zoneinfo import ZoneInfo
 
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import (
@@ -18,7 +19,7 @@ from homeassistant.components.recorder.statistics import (
 from homeassistant.const import UnitOfEnergy
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN
+from .const import BC_TIME_ZONE, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -647,8 +648,8 @@ async def async_import_statistics(
         stats: The statistic ids this account writes to
     """
     try:
-        # BC Hydro operates on Pacific time, so we need to use that for date calculations
-        pacific_tz = timezone(timedelta(hours=-8))
+        # BC Hydro operates on BC time (UTC-8/-7 until March 2026, UTC-7 since)
+        pacific_tz = ZoneInfo(BC_TIME_ZONE)
         now = datetime.now(tz=pacific_tz)
         full_history_start = now - timedelta(days=historical_days)
 

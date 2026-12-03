@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   An hour BC Hydro no longer reports keeps the usage its total shows, and
   moving to BC time no longer puts one large negative hour at the start of the
   history.
+- Dates computed in BC time used a fixed UTC-8, which BC has not used since it
+  stayed on UTC-7 in March 2026: a billing date BC Hydro gives without a time
+  showed an hour off, and data requests carried the wrong offset. They now use
+  BC's time zone, with the offset BC had on that date.
 
 ## [0.3.1] - 2026-12-01
 
