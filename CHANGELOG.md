@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-03
+
 ### Added
 - A Repairs warning when the system's time zone data is older than BC's
   change to permanent UTC-7 (March 2026). Such data still moves BC and Alberta
