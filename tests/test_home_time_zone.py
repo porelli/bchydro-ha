@@ -106,6 +106,34 @@ def test_moving_history_later_keeps_every_reading_once() -> None:
     ]
 
 
+def test_moving_history_keeps_recorded_totals_as_they_are() -> None:
+    """Totals are moved, never added up again from the hourly values.
+
+    Here the 11:00 reading does not match its total (adjusted by hand, or from
+    an older version). Re-adding the readings would change every later total
+    of the whole history; moving them keeps the Energy dashboard as it was.
+    """
+    rows = [_row(10, 1.0, 101.0), _row(11, -500.0, 103.0), _row(12, 3.0, 106.0)]
+
+    shifted = _shift_rows(rows, timedelta(hours=-1))
+
+    assert [(r["start"].hour, r["sum"]) for r in shifted] == [(9, 101.0), (10, 103.0), (11, 106.0), (12, 106.0)]
+
+
+def test_moving_history_with_a_gap_adds_no_usage() -> None:
+    rows = [_row(10, 1.0, 101.0), _row(11, 2.0, 103.0), _row(14, 3.0, 106.0)]
+
+    shifted = _shift_rows(rows, timedelta(hours=-1))
+
+    assert [(r["start"].hour, r["state"], r["sum"]) for r in shifted] == [
+        (9, 1.0, 101.0),
+        (10, 2.0, 103.0),
+        (11, 0.0, 103.0),  # left behind before the gap
+        (13, 3.0, 106.0),
+        (14, 0.0, 106.0),
+    ]
+
+
 def test_nothing_recorded_moves_nothing() -> None:
     assert _shift_rows([], timedelta(hours=-1)) == []
 

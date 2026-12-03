@@ -558,25 +558,29 @@ async def _async_import_generation(
 def _shift_rows(
     rows: Sequence[Mapping[str, Any]], delta: timedelta
 ) -> list[StatisticData]:
-    """Move recorded hours by delta, keeping each hour's value.
+    """Move recorded hours by delta, each keeping its value and running total.
 
-    The running total is recomputed from the one the history started on. A
-    position the shift leaves behind (the newest hour when moving earlier, the
-    oldest when moving later) gets no usage, so nothing is counted twice.
+    Nothing is added up again: whatever the stored history holds (a total
+    adjusted by hand, a reading that does not match its total) moves as it is,
+    so the move cannot create a break that was not there. A position the shift
+    leaves behind (the newest hour when moving earlier, the oldest when moving
+    later) gets no usage and the total before it, so nothing is counted twice.
     """
     if not rows:
         return []
     old = {
-        datetime.fromtimestamp(row["start"], tz=timezone.utc): float(row.get("state") or 0.0)
+        datetime.fromtimestamp(row["start"], tz=timezone.utc): (
+            float(row.get("state") or 0.0),
+            float(row.get("sum") or 0.0),
+        )
         for row in rows
     }
-    first = rows[0]
-    total = float(first.get("sum") or 0.0) - float(first.get("state") or 0.0)
-    moved = {start + delta: value for start, value in old.items()}
+    first_state, first_sum = old[min(old)]
+    total = first_sum - first_state
+    moved = {start + delta: hour for start, hour in old.items()}
     shifted: list[StatisticData] = []
     for start in sorted(set(moved) | set(old)):
-        value = moved.get(start, 0.0)
-        total += value
+        value, total = moved.get(start, (0.0, total))
         shifted.append(StatisticData(start=start, state=value, sum=total))
     return shifted
 
