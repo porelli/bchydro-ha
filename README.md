@@ -27,6 +27,7 @@ This custom integration allows you to monitor your BC Hydro electricity consumpt
 | ਪੰਜਾਬੀ (Punjabi) | ![100%](https://img.shields.io/badge/100%25-green) |
 | Русский (Russian) | ![100%](https://img.shields.io/badge/100%25-green) |
 | Tagalog | ![100%](https://img.shields.io/badge/100%25-green) |
+| Українська (Ukrainian) | ![100%](https://img.shields.io/badge/100%25-green) |
 | Tiếng Việt (Vietnamese) | ![100%](https://img.shields.io/badge/100%25-green) |
 | 简体中文 | ![100%](https://img.shields.io/badge/100%25-green) |
 | 繁體中文 | ![100%](https://img.shields.io/badge/100%25-green) |
