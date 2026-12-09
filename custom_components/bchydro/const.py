@@ -1,6 +1,14 @@
 """Constants for the BC Hydro integration."""
+import json
+from pathlib import Path
 
 DOMAIN = "bchydro"
+
+# The integration's version, from its manifest, so it never goes stale
+VERSION: str = json.loads((Path(__file__).parent / "manifest.json").read_text())["version"]
+# How the integration identifies itself to BC Hydro: name and version, so that
+# BC Hydro can tell releases apart
+USER_AGENT = f"bchydro-ha/{VERSION}"
 
 # API endpoints
 BASE_URL = "https://app.bchydro.com"

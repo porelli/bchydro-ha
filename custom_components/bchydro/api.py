@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import errno
 import json
 import logging
 import time
@@ -25,6 +26,7 @@ from .const import (
     PEAK_SAVER_EVENT_INFO_URL,
     PEAK_SAVER_REWARDS_URL,
     PEAK_SAVER_TIMELINE_URL,
+    USER_AGENT,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -266,7 +268,7 @@ class BCHydroApiClient:
 
         try:
             login_headers = {
-                "User-Agent": "https://github.com/porelli/bchydro-ha",
+                "User-Agent": USER_AGENT,
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Accept-Language": "en-US,en;q=0.9",
             }
@@ -292,6 +294,7 @@ class BCHydroApiClient:
                 self._cookies = {}
                 self._session = aiohttp.ClientSession(
                     cookie_jar=self._cookie_jar,
+                    headers={"User-Agent": USER_AGENT},
                     timeout=DEFAULT_TIMEOUT,
                 )
                 session = self._session
@@ -377,6 +380,14 @@ class BCHydroApiClient:
 
             return True
 
+        except aiohttp.ClientOSError as err:
+            if err.errno == errno.ECONNRESET:
+                # BC Hydro's site cuts off logins it refuses (since December
+                # 2026, every one from the user agent earlier versions sent)
+                raise BCHydroLoginBlockedError(
+                    f"BC Hydro reset the login connection: {err}"
+                ) from err
+            raise BCHydroConnectionError(f"Network error: {err}") from err
         except aiohttp.ClientError as err:
             raise BCHydroConnectionError(f"Network error: {err}") from err
         except (TimeoutError, OSError) as err:
@@ -412,7 +423,7 @@ class BCHydroApiClient:
         api_headers = {
             "X-Requested-With": "XMLHttpRequest",
             "Accept": "*/*",
-            "User-Agent": "https://github.com/porelli/bchydro-ha",
+            "User-Agent": USER_AGENT,
         }
 
         if self._provided_session:
@@ -422,6 +433,7 @@ class BCHydroApiClient:
                 await self._session.close()
             self._session = aiohttp.ClientSession(
                 cookie_jar=self._cookie_jar,
+                headers={"User-Agent": USER_AGENT},
                 timeout=DEFAULT_TIMEOUT,
             )
             session = self._session

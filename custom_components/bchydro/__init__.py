@@ -26,8 +26,10 @@ from .const import (
 )
 from .coordinator import (
     ARRIVALS_STORAGE_VERSION,
+    FAILURE_STORAGE_VERSION,
     BCHydroDataUpdateCoordinator,
     arrivals_storage_key,
+    failure_storage_key,
 )
 from .statistics import async_shift_statistics
 
@@ -71,6 +73,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BCHydroConfigEntry) -> b
 
         coordinator = BCHydroDataUpdateCoordinator(hass, client, entry)
         await coordinator.async_load_arrivals()
+        await coordinator.async_load_failure_state()
         await _async_apply_home_time_zone(hass, entry, coordinator, home)
         await coordinator.async_config_entry_first_refresh()
 
@@ -224,5 +227,6 @@ async def _async_apply_home_time_zone(
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: BCHydroConfigEntry) -> None:
-    """Delete the arrival history kept for a removed entry."""
+    """Delete the arrival history and outage state kept for a removed entry."""
     await Store(hass, ARRIVALS_STORAGE_VERSION, arrivals_storage_key(entry.entry_id)).async_remove()
+    await Store(hass, FAILURE_STORAGE_VERSION, failure_storage_key(entry.entry_id)).async_remove()

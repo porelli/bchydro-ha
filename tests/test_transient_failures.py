@@ -453,3 +453,108 @@ async def test_success_clears_issue_left_by_a_previous_coordinator(
     await coordinator._async_update_data()
 
     assert _issue(hass, coordinator) is None
+
+
+# --- outages that do not end: never hidden ---------------------------------------------
+
+
+async def test_outage_start_survives_setup_retries_and_restarts(
+    hass: HomeAssistant, mock_config_entry, hass_storage
+) -> None:
+    """Each setup retry builds a new coordinator; the outage keeps its start.
+
+    Before, a setup that kept failing (#12: "Failed setup, will retry") started
+    the three-hour count again every time, so the Repairs issue never appeared.
+    """
+    from custom_components.bchydro.coordinator import failure_storage_key
+
+    first = _coordinator(hass, mock_config_entry, BCHydroConnectionError("reset"))
+    await first.async_load_failure_state()
+    with pytest.raises(UpdateFailed):
+        await first._async_update_data()
+    await hass.async_block_till_done()
+    stored = hass_storage[failure_storage_key(mock_config_entry.entry_id)]["data"]
+    assert stored["failing_since"] == first.failing_since.isoformat()
+
+    retry = _coordinator(hass, mock_config_entry, BCHydroConnectionError("reset"))
+    await retry.async_load_failure_state()
+    assert retry.failing_since == first.failing_since
+
+
+async def test_unreadable_outage_start_is_ignored(
+    hass: HomeAssistant, mock_config_entry, hass_storage
+) -> None:
+    from custom_components.bchydro.coordinator import failure_storage_key
+
+    hass_storage[failure_storage_key(mock_config_entry.entry_id)] = {
+        "version": 1,
+        "data": {"failing_since": 12},
+    }
+    coordinator = _coordinator(hass, mock_config_entry, None)
+
+    await coordinator.async_load_failure_state()
+
+    assert coordinator.failing_since is None
+
+
+async def test_outage_becomes_an_error_after_a_day_and_is_logged_daily(
+    hass: HomeAssistant, mock_config_entry, caplog
+) -> None:
+    from datetime import timedelta
+
+    from homeassistant.helpers import issue_registry as ir
+    from homeassistant.util import dt as dt_util
+
+    coordinator = _coordinator(hass, mock_config_entry, BCHydroConnectionError("reset"))
+
+    coordinator.failing_since = dt_util.utcnow() - timedelta(hours=5)
+    with pytest.raises(UpdateFailed):
+        await coordinator._async_update_data()
+    assert _issue(hass, coordinator).severity is ir.IssueSeverity.WARNING
+    assert caplog.text.count("has not updated for 5 hours") == 1
+
+    # The next hourly retry: still a warning, no second ERROR line the same day
+    with pytest.raises(UpdateFailed):
+        await coordinator._async_update_data()
+    assert caplog.text.count("has not updated for") == 1
+
+    # A day in: an error, and the log says so again
+    coordinator.failing_since = dt_util.utcnow() - timedelta(hours=30)
+    coordinator._failure_logged_at = dt_util.utcnow() - timedelta(days=1)
+    with pytest.raises(UpdateFailed):
+        await coordinator._async_update_data()
+    assert _issue(hass, coordinator).severity is ir.IssueSeverity.ERROR
+    assert "has not updated for 30 hours" in caplog.text
+
+
+async def test_recovery_forgets_the_stored_outage(
+    hass: HomeAssistant, mock_config_entry, mock_account_profile_data, hass_storage
+) -> None:
+    from custom_components.bchydro.coordinator import failure_storage_key
+
+    coordinator = _coordinator(hass, mock_config_entry, BCHydroConnectionError("reset"))
+    await coordinator.async_load_failure_state()
+    with pytest.raises(UpdateFailed):
+        await coordinator._async_update_data()
+    coordinator.client.get_account_profile = AsyncMock(return_value=mock_account_profile_data)
+    coordinator.client.get_consumption_data = AsyncMock(return_value={})
+    await coordinator._async_update_data()
+    await hass.async_block_till_done()
+
+    assert hass_storage[failure_storage_key(mock_config_entry.entry_id)]["data"] == {
+        "failing_since": None
+    }
+
+
+async def test_removing_the_entry_deletes_its_outage_state(
+    hass: HomeAssistant, mock_config_entry, hass_storage
+) -> None:
+    from custom_components.bchydro import async_remove_entry
+    from custom_components.bchydro.coordinator import failure_storage_key
+
+    key = failure_storage_key(mock_config_entry.entry_id)
+    hass_storage[key] = {"version": 1, "data": {"failing_since": None}}
+
+    await async_remove_entry(hass, mock_config_entry)
+
+    assert key not in hass_storage

@@ -7,8 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-09
+
 ### Added
 - Ukrainian translation (#11).
+
+### Changed
+- The integration identifies itself to BC Hydro as `bchydro-ha/<version>`
+  (for example `bchydro-ha/0.4.2`), the usual name/version form, read from
+  the manifest so it always matches the installed release. Earlier versions
+  sent the project's address, which BC Hydro has refused since December 8
+  2026 by resetting the connection (#12).
+- A login BC Hydro cuts off is reported as BC Hydro refusing logins, not as
+  BC Hydro being unreachable.
+
+### Fixed
+- An outage that never ends is no longer hidden. When it started is now
+  remembered across setup retries and restarts: before, a setup that kept
+  failing started the count again on every retry, so the Repairs notice never
+  appeared. After 3 hours the notice is a warning, after a day an error, and
+  the log gets an ERROR line once a day while it lasts.
 
 ## [0.4.1] - 2026-12-03
 

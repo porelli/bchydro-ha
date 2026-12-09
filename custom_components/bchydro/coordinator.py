@@ -60,6 +60,14 @@ def arrivals_storage_key(entry_id: str) -> str:
     return f"{DOMAIN}.arrivals.{entry_id}"
 
 
+FAILURE_STORAGE_VERSION = 1
+
+
+def failure_storage_key(entry_id: str) -> str:
+    """Storage key of when one config entry stopped getting data."""
+    return f"{DOMAIN}.failing.{entry_id}"
+
+
 def resolve_update_mode(options: dict[str, Any]) -> str:
     """The configured schedule; entries from before it existed get one picked.
 
@@ -99,6 +107,11 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
     # and write to the log, which is easy to miss. Once data has been missing
     # this long, also raise an issue under Settings > System > Repairs.
     REPAIR_ISSUE_AFTER = timedelta(hours=3)
+    # An outage this long is an error, not a warning: the issue says so, and the
+    # log gets an ERROR line once a day while it lasts. The start of the outage
+    # is stored, so setup retries and restarts do not start the count again.
+    REPAIR_ERROR_AFTER = timedelta(days=1)
+    ERROR_LOG_EVERY = timedelta(days=1)
 
     def __init__(
         self,
@@ -131,6 +144,10 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
         self._historical_fetched = False  # Track if we've fetched historical data
         self.consecutive_auth_failures = 0
         self.failing_since: datetime | None = None
+        self._failure_logged_at: datetime | None = None
+        self._failure_store: Store[dict[str, Any]] = Store(
+            hass, FAILURE_STORAGE_VERSION, failure_storage_key(entry.entry_id)
+        )
         self.next_check: datetime | None = None
         # Daily breakdown from the last successful fetch, reused when a fetch
         # fails so "yesterday" does not blank out for a retry interval
@@ -327,6 +344,20 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
         """Restore the arrival history recorded before a restart."""
         self.arrivals.load(await self._arrivals_store.async_load())
 
+    async def async_load_failure_state(self) -> None:
+        """Restore when data stopped arriving, across setup retries and restarts."""
+        stored = (await self._failure_store.async_load()) or {}
+        since = stored.get("failing_since")
+        self.failing_since = dt_util.parse_datetime(since) if isinstance(since, str) else None
+
+    def _save_failure_state(self) -> None:
+        """Store the outage start; written only when an outage starts or ends."""
+        since = self.failing_since.isoformat() if self.failing_since else None
+        self.hass.async_create_task(
+            self._failure_store.async_save({"failing_since": since}),
+            "bchydro save outage state",
+        )
+
     def _plan_next_check(self, now: datetime, have_batch: bool) -> None:
         """Point the coordinator at the next check of the daily schedule."""
         if self.update_mode != UPDATE_MODE_DAILY:
@@ -403,20 +434,34 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
         now = dt_util.utcnow()
         if self.failing_since is None:
             self.failing_since = now
+            self._save_failure_state()
         failing_for = now - self.failing_since
         if failing_for < self.REPAIR_ISSUE_AFTER:
             return
+        hours = int(failing_for.total_seconds() // 3600)
+        if self._failure_logged_at is None or now - self._failure_logged_at >= self.ERROR_LOG_EVERY:
+            _LOGGER.error(
+                "BC Hydro (%s) has not updated for %d hours: %s",
+                self.config_entry.title,
+                hours,
+                err,
+            )
+            self._failure_logged_at = now
         ir.async_create_issue(
             self.hass,
             DOMAIN,
             self.repair_issue_id,
             is_fixable=False,
             is_persistent=False,
-            severity=ir.IssueSeverity.WARNING,
+            severity=(
+                ir.IssueSeverity.ERROR
+                if failing_for >= self.REPAIR_ERROR_AFTER
+                else ir.IssueSeverity.WARNING
+            ),
             translation_key="update_failing",
             translation_placeholders={
                 "title": self.config_entry.title,
-                "hours": str(int(failing_for.total_seconds() // 3600)),
+                "hours": str(hours),
                 "error": str(err)[:300],
                 "issue_tracker": ISSUE_TRACKER_URL,
             },
@@ -430,6 +475,8 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
                 dt_util.utcnow() - self.failing_since,
             )
             self.failing_since = None
+            self._save_failure_state()
+        self._failure_logged_at = None
         # Also clears an issue left behind by an earlier coordinator (a reload
         # starts with no failure state); a no-op when there is none.
         ir.async_delete_issue(self.hass, DOMAIN, self.repair_issue_id)
