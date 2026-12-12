@@ -19,10 +19,18 @@ The timeline also names the current season (``FY26-27``), the code the
 season's rewards are asked for with (peak-saver-rewards-data.html).
 Logins that are not enrolled get the "Join Peak Saver" page instead, which
 names no season.
+
+Upcoming events are not on the timeline. BC Hydro shows an event on the Peak
+Saver dashboard (peak-saver-program.html) from its announcement, about a day
+ahead, until it ends: a ``.peak-saver-scheduled-event-card`` with the date,
+the window, the target and the reward, and a countdown whose data attributes
+hold the start (while scheduled) and the end in epoch milliseconds. The
+status frame's class says ``scheduled`` or ``in-progress``. Once the event is
+over the card goes away and the timeline lists it as "Results pending".
 """
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 import logging
 import re
 from typing import Any
@@ -291,3 +299,127 @@ def public_event(event: dict[str, Any]) -> dict[str, Any]:
         for key, value in event.items()
         if key not in ("event_id", "account_id")
     }
+
+
+# --- Scheduled events (the dashboard) -----------------------------------------
+
+#: The status frame's class names the state: scheduled, in-progress, cancelled
+_FRAME = re.compile(r"peak-saver-event-([\w-]+)-frame")
+#: "(PT)" after the window
+_PARENTHESES = re.compile(r"\s*\([^)]*\)")
+#: Sorts events without a known start after all others
+_NO_START = datetime.max.replace(tzinfo=UTC)
+
+
+def _from_ms(value: Any) -> datetime | None:
+    """Epoch milliseconds from a countdown attribute, in BC time."""
+    try:
+        return datetime.fromtimestamp(int(str(value)) / 1000, ZoneInfo(BC_TIME_ZONE))
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def _parse_scheduled_card(card: Tag) -> dict[str, Any] | None:
+    """One announced event as a dict, or None if it has no readable date.
+
+    The start and end come from the date and the window, like the timeline's;
+    the countdown's milliseconds fill in what the text does not give. Its text
+    versions are not used: they carry a "PST" label in UTC-7 times.
+    """
+    date_node = card.select_one(".peak-saver-scheduled-event-date")
+    date_text = _text(date_node.find("span") if date_node else None)
+    try:
+        day = datetime.strptime(date_text, "%A, %B %d, %Y").date()
+    except ValueError:
+        _LOGGER.debug("Skipping scheduled Peak Saver event with unreadable date %r", date_text)
+        return None
+    window = _PARENTHESES.sub("", _text(card.select_one(".peak-saver-scheduled-event-time")))
+    start, end = parse_window(day, window)
+
+    countdown = card.select_one(".peak-saver-scheduled-event-countdown")
+    if countdown is not None:
+        end_ms = _from_ms(countdown.get("data-event-end-ms"))
+        target_ms = _from_ms(countdown.get("data-countdown-target-ms"))
+        end = end or end_ms
+        # Before the start the countdown counts to it, afterwards to the end
+        if start is None and target_ms != end_ms:
+            start = target_ms
+
+    frame = next(
+        (
+            match.group(1)
+            for node in card.select("[class]")
+            for name in node.get("class") or []
+            if (match := _FRAME.fullmatch(str(name)))
+        ),
+        None,
+    )
+    details: dict[str, str] = {}
+    for detail in card.select(".peak-saver-scheduled-event-detail"):
+        label = _text(detail.select_one(".peak-saver-scheduled-event-label")).lower()
+        if label:
+            details[label] = _text(detail.select_one(".peak-saver-scheduled-event-value"))
+
+    return {
+        "date": day.isoformat(),
+        "window": window,
+        "start": start.isoformat() if start else None,
+        "end": end.isoformat() if end else None,
+        "status": _text(card.select_one(".peak-saver-event-status-text")) or None,
+        "state": frame,
+        "reduction_target_percent": _number(details.get("target", "")),
+        "reward": _number(details.get("reward", "")),
+    }
+
+
+def parse_scheduled_events(page: str | BeautifulSoup) -> list[dict[str, Any]]:
+    """Every announced or running event on the dashboard, as BC Hydro lists them."""
+    events: list[dict[str, Any]] = []
+    for card in _soup(page).select(".peak-saver-scheduled-event-card"):
+        event = _parse_scheduled_card(card)
+        if event is not None:
+            events.append(event)
+    return events
+
+
+def _when(value: str | None) -> datetime | None:
+    """An event's stored start or end as a datetime."""
+    return datetime.fromisoformat(value) if value else None
+
+
+def current_or_next_event(
+    events: list[dict[str, Any]], now: datetime
+) -> dict[str, Any] | None:
+    """The event that is on now or comes next.
+
+    Cancelled events and events that have ended are left out: the dashboard is
+    read once per update, so an event can stay listed after it is over.
+    """
+    candidates = [
+        event
+        for event in events
+        if event["state"] != "cancelled"
+        and ((end := _when(event["end"])) is None or end > now)
+    ]
+    if not candidates:
+        return None
+    return min(candidates, key=lambda event: _when(event["start"]) or _NO_START)
+
+
+def event_active(event: dict[str, Any], now: datetime) -> bool:
+    """Whether the event is on at this moment.
+
+    By its start and end; without both, by BC Hydro's own "in progress".
+    """
+    start, end = _when(event["start"]), _when(event["end"])
+    if start is None or end is None:
+        return bool(event["state"] == "in-progress")
+    return start <= now < end
+
+
+def next_change(event: dict[str, Any], now: datetime) -> datetime | None:
+    """When the event next starts or ends, if that is still to come."""
+    for moment in (_when(event["start"]), _when(event["end"])):
+        if moment is not None and moment > now:
+            return moment
+    return None

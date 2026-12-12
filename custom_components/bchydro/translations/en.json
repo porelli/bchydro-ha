@@ -122,6 +122,14 @@
       },
       "peak_saver_rewards": {
         "name": "Peak Saver rewards"
+      },
+      "peak_saver_next_event": {
+        "name": "Peak Saver next event"
+      }
+    },
+    "binary_sensor": {
+      "peak_saver_event_active": {
+        "name": "Peak Saver event active"
       }
     }
   },

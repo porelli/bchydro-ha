@@ -122,6 +122,14 @@
       },
       "peak_saver_rewards": {
         "name": "Винагороди Peak Saver"
+      },
+      "peak_saver_next_event": {
+        "name": "Наступна подія Peak Saver"
+      }
+    },
+    "binary_sensor": {
+      "peak_saver_event_active": {
+        "name": "Подія Peak Saver триває"
       }
     }
   },

@@ -27,6 +27,8 @@ GLOBAL_DATA_URL = f"{BASE_URL}/evportlet/web/global-data.html"
 # days an event's baseline was averaged from
 PEAK_SAVER_TIMELINE_URL = f"{BASE_URL}/BCHCustomerPortal/web/peak-saver-timeline.html"
 PEAK_SAVER_EVENT_INFO_URL = f"{BASE_URL}/BCHCustomerPortal/web/getPeakSaverEventInfo.html"
+# Announced and running events (the timeline only lists past ones)
+PEAK_SAVER_DASHBOARD_URL = f"{BASE_URL}/BCHCustomerPortal/web/peak-saver-program.html"
 # The season's rewards (JSON); needs the season code from the timeline
 PEAK_SAVER_REWARDS_URL = f"{BASE_URL}/BCHCustomerPortal/web/peak-saver-rewards-data.html"
 
@@ -95,6 +97,8 @@ SENSOR_BILLING_PERCENTAGE = "billing_percentage"
 SENSOR_DATA_ARRIVAL_TIME = "data_arrival_time"
 SENSOR_PEAK_SAVER_RESULT = "peak_saver_result"
 SENSOR_PEAK_SAVER_REWARDS = "peak_saver_rewards"
+SENSOR_PEAK_SAVER_NEXT_EVENT = "peak_saver_next_event"
+BINARY_SENSOR_PEAK_SAVER_EVENT_ACTIVE = "peak_saver_event_active"
 
 # Attributes
 ATTR_ACCOUNT_ID = "account_id"

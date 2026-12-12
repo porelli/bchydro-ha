@@ -23,6 +23,7 @@ from .const import (
     GLOBAL_DATA_URL,
     LOGIN_GOTO_URL,
     LOGIN_URL,
+    PEAK_SAVER_DASHBOARD_URL,
     PEAK_SAVER_EVENT_INFO_URL,
     PEAK_SAVER_REWARDS_URL,
     PEAK_SAVER_TIMELINE_URL,
@@ -871,6 +872,10 @@ class BCHydroApiClient:
     async def get_peak_saver_timeline(self) -> str:
         """HTML of the Peak Saver timeline: one card per event."""
         return await self._get_portal_text(PEAK_SAVER_TIMELINE_URL)
+
+    async def get_peak_saver_dashboard(self) -> str:
+        """HTML of the Peak Saver dashboard: the announced or running event."""
+        return await self._get_portal_text(PEAK_SAVER_DASHBOARD_URL)
 
     async def get_peak_saver_event_info(self, account_id: str, event_id: str) -> Any:
         """BC Hydro's details of one Peak Saver event, including baseline days."""
