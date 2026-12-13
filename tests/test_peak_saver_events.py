@@ -371,6 +371,9 @@ async def test_a_running_event_without_a_start(
     assert active.is_on is True
     assert next_event.native_value is None
     assert next_event.extra_state_attributes["status"] == "In progress"
+    # Cancel the timers for the event's end, as removing the entities does
+    active._cancel_change()
+    next_event._cancel_change()
 
 
 @pytest.mark.parametrize("data", [None, peak_saver_data(None)], ids=["no-data", "not-enrolled"])
