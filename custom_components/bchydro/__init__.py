@@ -12,7 +12,12 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
-from .api import BCHydroApiClient, BCHydroApiError, BCHydroAuthError
+from .api import (
+    BCHydroApiClient,
+    BCHydroApiError,
+    BCHydroAuthError,
+    BCHydroLoginBlockedError,
+)
 from .const import (
     APPLIED_HOME_TIME_ZONE,
     CONF_HOME_TIME_ZONE,
@@ -62,20 +67,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: BCHydroConfigEntry) -> b
 
     try:
         _LOGGER.debug("async_setup_entry: authenticating during integration setup")
-        await client.authenticate()
-
-        new_cookies = client.get_cookies()
-        hass.config_entries.async_update_entry(
-            entry,
-            # Keep everything else (notably the selected account) intact
-            data={**entry.data, "cookies": new_cookies},
-        )
+        blocked: BCHydroLoginBlockedError | None = None
+        try:
+            await client.authenticate()
+        except BCHydroLoginBlockedError as err:
+            # Set up anyway and wait for the schedule: failing setup would make
+            # Home Assistant retry the login every few minutes (#12)
+            _LOGGER.warning(
+                "BC Hydro turned the login for %s away; checking again on schedule: %s",
+                username,
+                err,
+            )
+            blocked = err
+        else:
+            new_cookies = client.get_cookies()
+            hass.config_entries.async_update_entry(
+                entry,
+                # Keep everything else (notably the selected account) intact
+                data={**entry.data, "cookies": new_cookies},
+            )
 
         coordinator = BCHydroDataUpdateCoordinator(hass, client, entry)
         await coordinator.async_load_arrivals()
         await coordinator.async_load_failure_state()
         await _async_apply_home_time_zone(hass, entry, coordinator, home)
-        await coordinator.async_config_entry_first_refresh()
+        if blocked is None:
+            await coordinator.async_config_entry_first_refresh()
+        else:
+            coordinator.async_start_login_blocked(blocked)
 
         if not account_id:
             # Entries created before accounts could be told apart don't record

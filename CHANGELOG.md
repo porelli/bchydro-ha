@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The README lists **Results pending**, the Peak Saver result BC Hydro shows
   after an event until it has judged it.
+- When BC Hydro turns the login away while the integration starts (#12), it
+  still starts, with the sensors unavailable, and signs in again at the next
+  scheduled check (on the daily schedule, the hourly retry). Before, the
+  failed start made Home Assistant retry it, and so sign in, every ten
+  minutes, about 144 times a day. The outage is still counted and reported in
+  Repairs as before.
 
 ## [0.4.2] - 2026-12-09
 

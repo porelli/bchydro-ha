@@ -456,6 +456,19 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
         self._track_arrival(data)
         return data
 
+    def async_start_login_blocked(self, err: Exception) -> None:
+        """Start without data because BC Hydro turned the setup login away.
+
+        Failing setup instead would make Home Assistant retry it every few
+        minutes, each retry another login BC Hydro is refusing. The sensors start
+        unavailable and the next login waits for the schedule, which counts the
+        outage and reports it like any other.
+        """
+        failed = UpdateFailed(f"BC Hydro login failed: {err}")
+        self._record_failure(failed)
+        self._plan_next_check(dt_util.now(), have_batch=False)
+        self.async_set_update_error(failed)
+
     def _record_failure(self, err: Exception) -> None:
         """Raise (or refresh) the repair issue once data is missing for too long."""
         now = dt_util.utcnow()

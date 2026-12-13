@@ -558,3 +558,75 @@ async def test_removing_the_entry_deletes_its_outage_state(
     await async_remove_entry(hass, mock_config_entry)
 
     assert key not in hass_storage
+
+
+# --- setup while BC Hydro turns logins away: wait for the schedule ------------
+
+
+def _local(text: str):
+    from datetime import datetime
+
+    from homeassistant.util import dt as dt_util
+
+    return datetime.fromisoformat(text).replace(tzinfo=dt_util.DEFAULT_TIME_ZONE)
+
+
+async def test_a_blocked_setup_login_waits_for_the_schedule(
+    hass: HomeAssistant, freezer, hass_storage, mock_config_entry_data, mock_account_profile_data
+) -> None:
+    """Setup succeeds with the sensors unavailable, and logs in again on schedule.
+
+    Failing setup instead (#12) made Home Assistant retry it, and so log in,
+    every ten minutes, about 144 times a day, while BC Hydro refused them all.
+    """
+    from homeassistant.config_entries import ConfigEntryState
+    from homeassistant.const import STATE_UNAVAILABLE
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.bchydro.api import BCHydroLoginBlockedError
+    from custom_components.bchydro.coordinator import failure_storage_key
+    from tests.conftest import create_config_entry
+
+    freezer.move_to(_local("2026-12-13T09:30:00"))  # after the 08:00 check
+    entry = create_config_entry(title="BC Hydro (test@example.com)", data=mock_config_entry_data)
+    client = AsyncMock()
+    client.authenticate = AsyncMock(
+        side_effect=BCHydroLoginBlockedError("BC Hydro reset the login connection")
+    )
+    client.get_cookies = MagicMock(return_value={"JSESSIONID": "new"})
+    client.get_account_profile = AsyncMock(return_value=mock_account_profile_data)
+    client.get_consumption_data = AsyncMock(return_value={})
+    client.get_peak_saver_timeline = AsyncMock(return_value=None)
+    client.get_peak_saver_dashboard = AsyncMock(return_value=None)
+
+    with patch("custom_components.bchydro.BCHydroApiClient", return_value=client), patch(
+        "custom_components.bchydro.async_shift_statistics", AsyncMock()
+    ):
+        await hass.config_entries.async_add(entry)  # sets it up
+        await hass.async_block_till_done()
+
+        assert entry.state is ConfigEntryState.LOADED
+        coordinator = entry.runtime_data
+        client.get_account_profile.assert_not_awaited()  # no second login right away
+        assert entry.data.get("cookies") == mock_config_entry_data.get("cookies")
+        sensors = hass.states.async_all("sensor")
+        assert sensors and all(s.state == STATE_UNAVAILABLE for s in sensors)
+        assert coordinator.next_check == _local("2026-12-13T10:30:00")  # the hourly retry
+        stored = hass_storage[failure_storage_key(entry.entry_id)]["data"]
+        assert stored["failing_since"] == coordinator.failing_since.isoformat()
+
+        freezer.move_to(_local("2026-12-13T10:00:00"))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        client.get_account_profile.assert_not_awaited()
+
+        freezer.move_to(_local("2026-12-13T10:30:01"))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        client.get_account_profile.assert_awaited_once()
+        assert coordinator.last_update_success
+        assert coordinator.failing_since is None
+        assert any(s.state != STATE_UNAVAILABLE for s in hass.states.async_all("sensor"))
+
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
