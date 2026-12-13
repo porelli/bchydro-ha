@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
 ### Added
 - **Peak Saver next event** sensor and **Peak Saver event active** binary
   sensor. BC Hydro shows an announced event (about a day ahead) on the Peak
