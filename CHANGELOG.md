@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Peak Saver next event** sensor and **Peak Saver event active** binary
+  sensor. BC Hydro shows an announced event (about a day ahead) on the Peak
+  Saver dashboard until it ends; the timeline only lists it afterwards. The
+  dashboard is now read with each update, with the same login (one more
+  page, accounts enrolled in Peak Saver only). The sensor gives the start of
+  the event that is on now or comes next, with its end, status, target and
+  reward; the binary sensor is on from the start to the end and switches at
+  those times without waiting for an update. Times come from the date and the
+  window, or from the page's countdown when the text cannot be read (its text
+  versions carry a "PST" label on UTC-7 times and are not used).
+
+### Changed
+- The README lists **Results pending**, the Peak Saver result BC Hydro shows
+  after an event until it has judged it.
+
 ## [0.4.2] - 2026-12-09
 
 ### Added

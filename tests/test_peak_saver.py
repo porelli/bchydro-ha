@@ -447,6 +447,7 @@ def coordinator(hass: HomeAssistant, mock_config_entry) -> BCHydroDataUpdateCoor
     api.get_peak_saver_timeline = AsyncMock(return_value=TIMELINE)
     api.get_peak_saver_event_info = AsyncMock(return_value=EVENT_INFO)
     api.get_peak_saver_rewards = AsyncMock(return_value=REWARDS)
+    api.get_peak_saver_dashboard = AsyncMock(return_value="")
     return BCHydroDataUpdateCoordinator(hass, api, mock_config_entry)
 
 
@@ -532,12 +533,14 @@ async def test_coordinator_not_enrolled(coordinator: BCHydroDataUpdateCoordinato
         "details": {},
         "season": None,
         "rewards": None,
+        "scheduled": None,
     }
     description = next(d for d in SENSOR_TYPES if d.key == SENSOR_PEAK_SAVER_RESULT)
     assert description.value_fn({"peak_saver": result}) == "Not enrolled"
     assert description.attr_fn({"peak_saver": result}) == {}  # type: ignore[misc]
     # No season to ask the rewards for
     coordinator.client.get_peak_saver_rewards.assert_not_called()
+    coordinator.client.get_peak_saver_dashboard.assert_not_called()
     rewards = next(d for d in SENSOR_TYPES if d.key == SENSOR_PEAK_SAVER_REWARDS)
     assert rewards.value_fn({"peak_saver": result}) is None
 

@@ -47,6 +47,8 @@ Want to help translate? Submit a PR with a new translation file in `custom_compo
 - **Peak Saver results**: BC Hydro's verdict, reward, baseline and actual usage
   for your latest Peak Saver event, plus the days the baseline came from
 - **Peak Saver rewards**: what you have earned so far this Peak Saver season
+- **Peak Saver events**: when the next announced event starts and ends, its
+  target and reward, and whether one is on right now, for automations
 
 ## Sensors
 
@@ -63,7 +65,8 @@ The integration provides the following sensors:
 - **Days in Billing Period**: Total days in the current billing period
 - **Billing Period Percentage**: Percentage of billing period elapsed
 - **Peak Saver Result**: BC Hydro's verdict on your latest Peak Saver event
-  (`Successful`, `Unsuccessful`, `Cancelled`). Attributes: `date`, `start`,
+  (`Successful`, `Unsuccessful`, `Cancelled`, or `Results pending` until BC
+  Hydro has judged it, usually within 48 hours). Attributes: `date`, `start`,
   `end`, `reward`, `baseline_kwh`, `actual_kwh`, `change_percent` (negative is a
   decrease), `reduction_target_percent`, `baseline_days` (the days BC Hydro
   averaged) and `recent_events` (the last 10 results). "Devices only" entries
@@ -75,6 +78,25 @@ The integration provides the following sensors:
   `season_name` (`Winter 2026-27`) and `rewards` (each credit with its `type`,
   `description`, `date` and `amount`). $0 until the season's first reward;
   unknown when the account is not enrolled in Peak Saver.
+- **Peak Saver Next Event**: when the announced Peak Saver event that is on now,
+  or comes next, starts (a timestamp). Attributes: `date`, `window`
+  (`5 p.m. to 8 p.m.`), `start`, `end`, `status` (`Scheduled`, `In progress`),
+  `reduction_target_percent` and `reward`. Unknown when no event is announced,
+  and when the account is not enrolled.
+- **Peak Saver Event Active** (binary sensor): on from the event's start to its
+  end, for automations that hold off the dryer, dishwasher or EV charging. It
+  switches at those times on its own; it does not wait for the next update.
+  Unknown when the account is not enrolled.
+
+### Peak Saver events: how soon they show up
+
+BC Hydro announces an event about a day ahead (with an email and/or text) and
+shows it on the Peak Saver dashboard from then until it ends; the timeline only
+lists it afterwards. The integration reads the dashboard with each update, using
+the same login, so on the daily schedule an afternoon or evening event is in
+Home Assistant from the morning check onwards. An event announced after the
+morning check for a time before the next one, or a cancellation, shows up at
+the next update.
 
 ### Energy dashboard: energy sent to the grid
 

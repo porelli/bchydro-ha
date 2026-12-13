@@ -122,6 +122,14 @@
       },
       "peak_saver_rewards": {
         "name": "Peak Saver 보상"
+      },
+      "peak_saver_next_event": {
+        "name": "다음 Peak Saver 이벤트"
+      }
+    },
+    "binary_sensor": {
+      "peak_saver_event_active": {
+        "name": "Peak Saver 이벤트 진행 중"
       }
     }
   },

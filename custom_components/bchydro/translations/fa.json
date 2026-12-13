@@ -122,6 +122,14 @@
       },
       "peak_saver_rewards": {
         "name": "پاداش‌های Peak Saver"
+      },
+      "peak_saver_next_event": {
+        "name": "رویداد بعدی Peak Saver"
+      }
+    },
+    "binary_sensor": {
+      "peak_saver_event_active": {
+        "name": "رویداد Peak Saver فعال"
       }
     }
   },

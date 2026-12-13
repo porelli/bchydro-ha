@@ -34,7 +34,13 @@ from .const import (
     UPDATE_MODE_DAILY,
     UPDATE_MODE_INTERVAL,
 )
-from .peak_saver import latest_result, parse_event_info, parse_rewards, read_timeline
+from .peak_saver import (
+    latest_result,
+    parse_event_info,
+    parse_rewards,
+    parse_scheduled_events,
+    read_timeline,
+)
 from .schedule import (
     ArrivalTracker,
     has_latest_batch,
@@ -298,6 +304,7 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
                     self._peak_saver_details[latest["event_id"]] = details
 
         rewards = await self._fetch_peak_saver_rewards(season)
+        scheduled = await self._fetch_peak_saver_scheduled(season)
 
         self._last_peak_saver = {
             "events": events,
@@ -305,8 +312,28 @@ class BCHydroDataUpdateCoordinator(TimestampDataUpdateCoordinator):
             "details": details,
             "season": season,
             "rewards": rewards,
+            "scheduled": scheduled,
         }
         return self._last_peak_saver
+
+    async def _fetch_peak_saver_scheduled(
+        self, season: dict[str, str] | None
+    ) -> list[dict[str, Any]] | None:
+        """The announced or running events, from the Peak Saver dashboard.
+
+        BC Hydro announces an event about a day ahead, so the daily update sees
+        an afternoon or evening event the same morning. One more page with the
+        same login. None for a login that is not enrolled; if BC Hydro does not
+        answer, the last events read are kept (the entities skip any that have
+        ended).
+        """
+        if season is None:
+            return None
+        try:
+            return parse_scheduled_events(await self.client.get_peak_saver_dashboard())
+        except Exception as err:  # noqa: BLE001 - optional extra, keep the rest
+            _LOGGER.debug("Could not get the Peak Saver dashboard: %s", err)
+            return self._last_peak_saver.get("scheduled")
 
     async def _fetch_peak_saver_rewards(
         self, season: dict[str, str] | None

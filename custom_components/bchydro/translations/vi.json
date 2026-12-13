@@ -122,6 +122,14 @@
       },
       "peak_saver_rewards": {
         "name": "Phần thưởng Peak Saver"
+      },
+      "peak_saver_next_event": {
+        "name": "Sự kiện Peak Saver tiếp theo"
+      }
+    },
+    "binary_sensor": {
+      "peak_saver_event_active": {
+        "name": "Sự kiện Peak Saver đang diễn ra"
       }
     }
   },

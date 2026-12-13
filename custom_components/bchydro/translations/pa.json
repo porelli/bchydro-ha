@@ -122,6 +122,14 @@
       },
       "peak_saver_rewards": {
         "name": "Peak Saver ਇਨਾਮ"
+      },
+      "peak_saver_next_event": {
+        "name": "ਅਗਲਾ Peak Saver ਇਵੈਂਟ"
+      }
+    },
+    "binary_sensor": {
+      "peak_saver_event_active": {
+        "name": "Peak Saver ਇਵੈਂਟ ਚੱਲ ਰਿਹਾ ਹੈ"
       }
     }
   },

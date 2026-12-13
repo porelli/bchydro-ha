@@ -35,12 +35,12 @@ from .const import (
     ATTR_LAST_UPDATE,
     ATTR_RATE_CATEGORY,
     ATTR_RATE_GROUP,
-    DOMAIN,
     MIN_HOURS_IN_DAY,
     PARALLEL_UPDATES,
     SENSOR_BILLING_PERCENTAGE,
     SENSOR_DATA_ARRIVAL_TIME,
     SENSOR_PEAK_SAVER_RESULT,
+    SENSOR_PEAK_SAVER_NEXT_EVENT,
     SENSOR_PEAK_SAVER_REWARDS,
     SENSOR_BILLING_PERIOD_START,
     SENSOR_CONSUMPTION_TO_DATE,
@@ -53,6 +53,7 @@ from .const import (
     SENSOR_YESTERDAY_COST,
 )
 from .coordinator import BCHydroDataUpdateCoordinator
+from .entity import BCHydroPeakSaverEventEntity, device_info
 from .peak_saver import RECENT_EVENTS, household_events, public_event
 
 _LOGGER = logging.getLogger(__name__)
@@ -384,9 +385,11 @@ async def async_setup_entry(
     """Set up BC Hydro sensor based on a config entry."""
     coordinator: BCHydroDataUpdateCoordinator = entry.runtime_data
 
-    async_add_entities(
+    entities: list[SensorEntity] = [
         BCHydroSensor(coordinator, description, entry) for description in SENSOR_TYPES
-    )
+    ]
+    entities.append(BCHydroPeakSaverNextEvent(coordinator, entry))
+    async_add_entities(entities)
 
 
 class BCHydroSensor(CoordinatorEntity[BCHydroDataUpdateCoordinator], SensorEntity):
@@ -405,17 +408,7 @@ class BCHydroSensor(CoordinatorEntity[BCHydroDataUpdateCoordinator], SensorEntit
         super().__init__(coordinator)
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
-        # Accounts configured side by side need distinguishable device names: the
-        # entity ids are derived from them. Entries without a name (a single
-        # account, or one set up before names existed) keep plain "BC Hydro" so
-        # their entity ids never change.
-        account_name = entry.data.get("account_name")
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": f"BC Hydro {account_name}" if account_name else "BC Hydro",
-            "manufacturer": "BC Hydro",
-            "model": "Energy Monitor",
-        }
+        self._attr_device_info = device_info(entry)
 
     @property
     def native_value(self) -> StateType:
@@ -472,3 +465,27 @@ class BCHydroSensor(CoordinatorEntity[BCHydroDataUpdateCoordinator], SensorEntit
             # No need to store it in attributes anymore
 
         return attrs
+
+
+class BCHydroPeakSaverNextEvent(BCHydroPeakSaverEventEntity, SensorEntity):
+    """When the Peak Saver event that is on now, or comes next, starts.
+
+    Unknown when BC Hydro has no event announced, and for a login that is not
+    enrolled in Peak Saver. The attributes hold its end, status, target and
+    reward.
+    """
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:calendar-clock"
+
+    def __init__(self, coordinator: BCHydroDataUpdateCoordinator, entry: ConfigEntry) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry, SENSOR_PEAK_SAVER_NEXT_EVENT)
+
+    @property
+    def native_value(self) -> datetime | None:
+        """The event's start."""
+        event = self.event
+        if event is None or not event["start"]:
+            return None
+        return datetime.fromisoformat(event["start"])

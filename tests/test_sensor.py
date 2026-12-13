@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.bchydro.const import DOMAIN
 from custom_components.bchydro.sensor import (
+    BCHydroPeakSaverNextEvent,
     BCHydroSensor,
     _parse_billing_date,
     async_setup_entry,
@@ -169,11 +170,12 @@ async def test_async_setup_entry(
 
     # Should create all sensor entities
     entities = list(call_args[0])
-    assert len(entities) == 13  # 10 data sensors + data arrival time + 2 Peak Saver
+    assert len(entities) == 14  # 10 data sensors + data arrival time + 3 Peak Saver
 
-    # Verify all entities are BCHydroSensor instances
-    for entity in entities:
+    # The described sensors, then the Peak Saver next-event sensor
+    for entity in entities[:-1]:
         assert isinstance(entity, BCHydroSensor)
+    assert isinstance(entities[-1], BCHydroPeakSaverNextEvent)
 
 
 async def test_sensor_native_value_with_data(
