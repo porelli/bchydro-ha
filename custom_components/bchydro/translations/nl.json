@@ -6,7 +6,11 @@
         "description": "Voer uw BC Hydro-accountgegevens in.",
         "data": {
           "username": "E-mailadres",
-          "password": "Wachtwoord"
+          "password": "Wachtwoord",
+          "user_agent": "User-agent (optioneel)"
+        },
+        "data_description": {
+          "user_agent": "Hoe de integratie zich bij BC Hydro identificeert. Laat leeg voor de standaardwaarde: bchydro-ha gevolgd door de versie."
         }
       },
       "account": {
@@ -34,7 +38,8 @@
       "captcha_required": "BC Hydro weigert tijdelijk automatische aanmeldingen (botbeveiliging). Uw wachtwoord is waarschijnlijk juist - wacht een paar uur en probeer het opnieuw.",
       "cannot_connect": "Kan geen verbinding maken met BC Hydro. De dienst is mogelijk tijdelijk niet beschikbaar - probeer het opnieuw.",
       "unknown": "Er is een onverwachte fout opgetreden",
-      "name_in_use": "Die naam is al in gebruik door een ander BC Hydro-account. Kies een andere."
+      "name_in_use": "Die naam is al in gebruik door een ander BC Hydro-account. Kies een andere.",
+      "invalid_user_agent": "Alleen letters, cijfers, spaties en gangbare tekens (afdrukbare ASCII), maximaal 256 tekens."
     },
     "abort": {
       "already_configured": "Dit account is al geconfigureerd",
@@ -51,11 +56,13 @@
         "data": {
           "update_mode": "Wanneer controleren",
           "historical_days": "Historische gegevens (dagen)",
-          "home_time_zone": "Tijdzone van uw woning"
+          "home_time_zone": "Tijdzone van uw woning",
+          "user_agent": "User-agent (optioneel)"
         },
         "data_description": {
           "historical_days": "Hoeveel dagen historische gegevens te importeren voor het Energie Dashboard. Standaard: 7 dagen.",
-          "home_time_zone": "BC Hydro noteert elk uur in de lokale tijd van uw woning. Kies Alberta-tijd als uw woning die gebruikt (East Kootenay); anders verschijnen metingen een uur te laat. Wijzigen verschuift uw opgeslagen geschiedenis één keer."
+          "home_time_zone": "BC Hydro noteert elk uur in de lokale tijd van uw woning. Kies Alberta-tijd als uw woning die gebruikt (East Kootenay); anders verschijnen metingen een uur te laat. Wijzigen verschuift uw opgeslagen geschiedenis één keer.",
+          "user_agent": "Hoe de integratie zich bij BC Hydro identificeert. Laat leeg voor de standaardwaarde: bchydro-ha gevolgd door de versie."
         }
       },
       "daily": {
@@ -80,6 +87,9 @@
           "update_interval": "30 tot 1440 minuten. Standaard: 60."
         }
       }
+    },
+    "error": {
+      "invalid_user_agent": "Alleen letters, cijfers, spaties en gangbare tekens (afdrukbare ASCII), maximaal 256 tekens."
     }
   },
   "entity": {

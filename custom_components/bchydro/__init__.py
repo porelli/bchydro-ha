@@ -21,6 +21,7 @@ from .api import (
 from .const import (
     APPLIED_HOME_TIME_ZONE,
     CONF_HOME_TIME_ZONE,
+    CONF_USER_AGENT,
     DOMAIN,
     HOME_TIME_ZONES,
     HOME_TZ_ALBERTA,
@@ -63,6 +64,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BCHydroConfigEntry) -> b
         account_id=account_id,
         # BC Hydro's labels are right for homes on BC time; only relabel others
         home_hours_ahead_of_bc=hours_ahead_of_bc(home),
+        user_agent=entry.options.get(CONF_USER_AGENT),
     )
 
     try:

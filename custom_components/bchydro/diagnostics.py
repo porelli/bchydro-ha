@@ -47,6 +47,7 @@ async def async_get_config_entry_diagnostics(
     newest = real[-1] + 1 if real else 0
     next_check = getattr(coordinator, "next_check", None)
     failing_since = getattr(coordinator, "failing_since", None)
+    user_agent = getattr(getattr(coordinator, "client", None), "user_agent", None)
 
     diagnostics_data: dict[str, Any] = {
         "entry": {
@@ -74,6 +75,8 @@ async def async_get_config_entry_diagnostics(
             "failing_since": (
                 failing_since.isoformat() if isinstance(failing_since, datetime) else None
             ),
+            # What BC Hydro sees; the default unless set in the options
+            "user_agent": user_agent if isinstance(user_agent, str) else None,
         },
         "data": {
             "profile": data.get("profile", {}),

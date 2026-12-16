@@ -6,7 +6,11 @@
         "description": "请输入您的 BC Hydro 账户凭据。",
         "data": {
           "username": "电子邮箱",
-          "password": "密码"
+          "password": "密码",
+          "user_agent": "用户代理（可选）"
+        },
+        "data_description": {
+          "user_agent": "集成向 BC Hydro 表明身份的方式。留空则使用默认值：bchydro-ha 加版本号。"
         }
       },
       "account": {
@@ -34,7 +38,8 @@
       "captcha_required": "BC Hydro 暂时拒绝自动登录（机器人防护）。您的密码很可能没有问题，请等待几个小时后重试。",
       "cannot_connect": "无法连接到 BC Hydro。服务可能暂时不可用，请稍后重试。",
       "unknown": "发生意外错误",
-      "name_in_use": "该名称已被另一个 BC Hydro 账户使用，请另选一个。"
+      "name_in_use": "该名称已被另一个 BC Hydro 账户使用，请另选一个。",
+      "invalid_user_agent": "仅限字母、数字、空格和常用符号（可打印 ASCII），最多 256 个字符。"
     },
     "abort": {
       "already_configured": "此账户已配置",
@@ -51,11 +56,13 @@
         "data": {
           "update_mode": "检查时机",
           "historical_days": "历史数据（天）",
-          "home_time_zone": "您家的时区"
+          "home_time_zone": "您家的时区",
+          "user_agent": "用户代理（可选）"
         },
         "data_description": {
           "historical_days": "为能源仪表板导入多少天的历史数据。默认：7 天。",
-          "home_time_zone": "BC Hydro 按您家的当地时间记录每个小时。如果您家使用艾伯塔时间（East Kootenay），请选择它；否则读数会晚一小时显示。更改后会一次性移动已记录的历史。"
+          "home_time_zone": "BC Hydro 按您家的当地时间记录每个小时。如果您家使用艾伯塔时间（East Kootenay），请选择它；否则读数会晚一小时显示。更改后会一次性移动已记录的历史。",
+          "user_agent": "集成向 BC Hydro 表明身份的方式。留空则使用默认值：bchydro-ha 加版本号。"
         }
       },
       "daily": {
@@ -80,6 +87,9 @@
           "update_interval": "30 到 1440 分钟。默认：60。"
         }
       }
+    },
+    "error": {
+      "invalid_user_agent": "仅限字母、数字、空格和常用符号（可打印 ASCII），最多 256 个字符。"
     }
   },
   "entity": {

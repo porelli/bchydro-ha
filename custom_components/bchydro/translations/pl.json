@@ -6,7 +6,11 @@
         "description": "Wprowadź dane logowania do konta BC Hydro.",
         "data": {
           "username": "Adres e-mail",
-          "password": "Hasło"
+          "password": "Hasło",
+          "user_agent": "Agent użytkownika (opcjonalnie)"
+        },
+        "data_description": {
+          "user_agent": "Jak integracja przedstawia się BC Hydro. Pozostaw puste, aby użyć wartości domyślnej: bchydro-ha i numer wersji."
         }
       },
       "account": {
@@ -34,7 +38,8 @@
       "captcha_required": "BC Hydro tymczasowo odrzuca automatyczne logowania (ochrona przed botami). Hasło jest prawdopodobnie poprawne - odczekaj kilka godzin i spróbuj ponownie.",
       "cannot_connect": "Nie udało się połączyć z BC Hydro. Usługa może być tymczasowo niedostępna – spróbuj ponownie.",
       "unknown": "Wystąpił nieoczekiwany błąd",
-      "name_in_use": "Ta nazwa jest już używana przez inne konto BC Hydro. Wybierz inną."
+      "name_in_use": "Ta nazwa jest już używana przez inne konto BC Hydro. Wybierz inną.",
+      "invalid_user_agent": "Tylko litery, cyfry, spacje i popularne symbole (drukowalne ASCII), maksymalnie 256 znaków."
     },
     "abort": {
       "already_configured": "To konto jest już skonfigurowane",
@@ -51,11 +56,13 @@
         "data": {
           "update_mode": "Kiedy sprawdzać",
           "historical_days": "Dane historyczne (dni)",
-          "home_time_zone": "Strefa czasowa domu"
+          "home_time_zone": "Strefa czasowa domu",
+          "user_agent": "Agent użytkownika (opcjonalnie)"
         },
         "data_description": {
           "historical_days": "Ile dni danych historycznych zaimportować do Panelu Energii. Domyślnie: 7 dni.",
-          "home_time_zone": "BC Hydro zapisuje każdą godzinę w czasie lokalnym domu. Wybierz czas Alberty, jeśli dom go używa (East Kootenay); w przeciwnym razie odczyty pojawią się godzinę za późno. Zmiana jednorazowo przesuwa zapisaną historię."
+          "home_time_zone": "BC Hydro zapisuje każdą godzinę w czasie lokalnym domu. Wybierz czas Alberty, jeśli dom go używa (East Kootenay); w przeciwnym razie odczyty pojawią się godzinę za późno. Zmiana jednorazowo przesuwa zapisaną historię.",
+          "user_agent": "Jak integracja przedstawia się BC Hydro. Pozostaw puste, aby użyć wartości domyślnej: bchydro-ha i numer wersji."
         }
       },
       "daily": {
@@ -80,6 +87,9 @@
           "update_interval": "Od 30 do 1440 minut. Domyślnie: 60."
         }
       }
+    },
+    "error": {
+      "invalid_user_agent": "Tylko litery, cyfry, spacje i popularne symbole (drukowalne ASCII), maksymalnie 256 znaków."
     }
   },
   "entity": {

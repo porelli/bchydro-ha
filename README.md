@@ -208,6 +208,13 @@ hour, so it lines up with your other energy sensors; changing it back moves it
 back. The daily figures ("yesterday" and the daily breakdown) follow your home's
 days, like the portal and the bill.
 
+### User agent
+
+The integration identifies itself to BC Hydro as `bchydro-ha/<version>`. You
+can replace that with your own *User agent*, in the setup form or on the first
+Configure screen; leave it empty to use the default. It accepts printable ASCII
+characters only (no line breaks), up to 256 of them.
+
 ## Known Limitations
 
 ### Data Availability Delay

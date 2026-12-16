@@ -6,7 +6,11 @@
         "description": "Nhập thông tin đăng nhập tài khoản BC Hydro của bạn.",
         "data": {
           "username": "Địa chỉ email",
-          "password": "Mật khẩu"
+          "password": "Mật khẩu",
+          "user_agent": "User agent (không bắt buộc)"
+        },
+        "data_description": {
+          "user_agent": "Cách tích hợp tự nhận diện với BC Hydro. Để trống để dùng giá trị mặc định: bchydro-ha kèm theo phiên bản."
         }
       },
       "account": {
@@ -34,7 +38,8 @@
       "captcha_required": "BC Hydro đang tạm thời từ chối đăng nhập tự động (chống bot). Mật khẩu của bạn có lẽ vẫn đúng - vui lòng đợi vài giờ rồi thử lại.",
       "cannot_connect": "Không thể kết nối tới BC Hydro. Dịch vụ có thể tạm thời không khả dụng - vui lòng thử lại.",
       "unknown": "Đã xảy ra lỗi không mong muốn",
-      "name_in_use": "Tên đó đã được một tài khoản BC Hydro khác sử dụng. Vui lòng chọn tên khác."
+      "name_in_use": "Tên đó đã được một tài khoản BC Hydro khác sử dụng. Vui lòng chọn tên khác.",
+      "invalid_user_agent": "Chỉ chữ cái, chữ số, khoảng trắng và ký hiệu thông dụng (ASCII in được), tối đa 256 ký tự."
     },
     "abort": {
       "already_configured": "Tài khoản này đã được cấu hình",
@@ -51,11 +56,13 @@
         "data": {
           "update_mode": "Khi nào kiểm tra",
           "historical_days": "Dữ liệu lịch sử (ngày)",
-          "home_time_zone": "Múi giờ nhà bạn"
+          "home_time_zone": "Múi giờ nhà bạn",
+          "user_agent": "User agent (không bắt buộc)"
         },
         "data_description": {
           "historical_days": "Số ngày dữ liệu lịch sử cần nhập cho Bảng điều khiển Năng lượng. Mặc định: 7 ngày.",
-          "home_time_zone": "BC Hydro ghi mỗi giờ theo giờ địa phương của nhà bạn. Chọn giờ Alberta nếu nhà bạn dùng giờ đó (East Kootenay); nếu không, số đo sẽ hiển thị trễ một giờ. Thay đổi sẽ dịch chuyển lịch sử đã ghi một lần."
+          "home_time_zone": "BC Hydro ghi mỗi giờ theo giờ địa phương của nhà bạn. Chọn giờ Alberta nếu nhà bạn dùng giờ đó (East Kootenay); nếu không, số đo sẽ hiển thị trễ một giờ. Thay đổi sẽ dịch chuyển lịch sử đã ghi một lần.",
+          "user_agent": "Cách tích hợp tự nhận diện với BC Hydro. Để trống để dùng giá trị mặc định: bchydro-ha kèm theo phiên bản."
         }
       },
       "daily": {
@@ -80,6 +87,9 @@
           "update_interval": "Từ 30 đến 1440 phút. Mặc định: 60."
         }
       }
+    },
+    "error": {
+      "invalid_user_agent": "Chỉ chữ cái, chữ số, khoảng trắng và ký hiệu thông dụng (ASCII in được), tối đa 256 ký tự."
     }
   },
   "entity": {

@@ -9,6 +9,9 @@ VERSION: str = json.loads((Path(__file__).parent / "manifest.json").read_text())
 # How the integration identifies itself to BC Hydro: name and version, so that
 # BC Hydro can tell releases apart
 USER_AGENT = f"bchydro-ha/{VERSION}"
+# Optional replacement for USER_AGENT, set in the setup form or Configure
+CONF_USER_AGENT = "user_agent"
+USER_AGENT_MAX_LENGTH = 256
 
 # API endpoints
 BASE_URL = "https://app.bchydro.com"

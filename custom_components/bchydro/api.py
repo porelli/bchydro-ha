@@ -28,6 +28,7 @@ from .const import (
     PEAK_SAVER_REWARDS_URL,
     PEAK_SAVER_TIMELINE_URL,
     USER_AGENT,
+    USER_AGENT_MAX_LENGTH,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -120,6 +121,25 @@ def _login_page_message(page_html: str) -> str:
     return " | ".join(messages)[:300]
 
 
+def is_valid_user_agent(value: str) -> bool:
+    """Whether a custom user agent can be sent as an HTTP header.
+
+    Printable ASCII only: a line break would add headers of its own.
+    """
+    return 0 < len(value) <= USER_AGENT_MAX_LENGTH and all(" " <= c <= "~" for c in value)
+
+
+def resolve_user_agent(custom: Any) -> str:
+    """The user agent to send: the custom one if set and valid, else the default."""
+    value = custom.strip() if isinstance(custom, str) else ""
+    if not value:
+        return USER_AGENT
+    if not is_valid_user_agent(value):
+        _LOGGER.warning("Ignoring the custom user agent, which is not valid; using %s", USER_AGENT)
+        return USER_AGENT
+    return value
+
+
 class BCHydroApiError(Exception):
     """Exception raised for BC Hydro API errors."""
 
@@ -163,12 +183,15 @@ class BCHydroApiClient:
         session: ClientSession | None = None,
         account_id: str | None = None,
         home_hours_ahead_of_bc: int = 0,
+        user_agent: str | None = None,
     ) -> None:
         """Initialize the API client.
 
         home_hours_ahead_of_bc: how far the home's clock runs ahead of BC's
         (see relabel_reading_time); 0 reads BC Hydro's timestamps as they are.
+        user_agent: the user's replacement for USER_AGENT (see resolve_user_agent).
         """
+        self.user_agent = resolve_user_agent(user_agent)
         self._home_hours_ahead = home_hours_ahead_of_bc
         self._username = username
         self._password = password
@@ -269,7 +292,7 @@ class BCHydroApiClient:
 
         try:
             login_headers = {
-                "User-Agent": USER_AGENT,
+                "User-Agent": self.user_agent,
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Accept-Language": "en-US,en;q=0.9",
             }
@@ -295,7 +318,7 @@ class BCHydroApiClient:
                 self._cookies = {}
                 self._session = aiohttp.ClientSession(
                     cookie_jar=self._cookie_jar,
-                    headers={"User-Agent": USER_AGENT},
+                    headers={"User-Agent": self.user_agent},
                     timeout=DEFAULT_TIMEOUT,
                 )
                 session = self._session
@@ -424,7 +447,7 @@ class BCHydroApiClient:
         api_headers = {
             "X-Requested-With": "XMLHttpRequest",
             "Accept": "*/*",
-            "User-Agent": USER_AGENT,
+            "User-Agent": self.user_agent,
         }
 
         if self._provided_session:
@@ -434,7 +457,7 @@ class BCHydroApiClient:
                 await self._session.close()
             self._session = aiohttp.ClientSession(
                 cookie_jar=self._cookie_jar,
-                headers={"User-Agent": USER_AGENT},
+                headers={"User-Agent": self.user_agent},
                 timeout=DEFAULT_TIMEOUT,
             )
             session = self._session

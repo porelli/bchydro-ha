@@ -385,7 +385,12 @@ async def test_reauth_flow_unknown_error(hass: HomeAssistant, mock_config_entry)
 
 
 def _defaults(result) -> dict:
-    return {str(key): key.default() for key in result["data_schema"].schema}
+    """The fields that have a default (the user agent only suggests one)."""
+    return {
+        str(key): key.default()
+        for key in result["data_schema"].schema
+        if callable(key.default)
+    }
 
 
 @pytest.mark.usefixtures("skip_setup")

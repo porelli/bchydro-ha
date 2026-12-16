@@ -24,11 +24,13 @@ from .api import (
     BCHydroApiError,
     BCHydroAuthError,
     BCHydroLoginBlockedError,
+    is_valid_user_agent,
 )
 from .const import (
     CONF_DAILY_CHECK_TIME,
     CONF_DAILY_RETRY,
     CONF_HOME_TIME_ZONE,
+    CONF_USER_AGENT,
     HOME_TZ_ALBERTA,
     HOME_TZ_BC,
     CONF_UPDATE_INTERVAL,
@@ -47,6 +49,8 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_USERNAME): cv.string,
         vol.Required(CONF_PASSWORD): cv.string,
+        # Empty: identify as bchydro-ha/<version>
+        vol.Optional(CONF_USER_AGENT): cv.string,
     }
 )
 
@@ -68,6 +72,7 @@ async def validate_auth(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, 
         username=data[CONF_USERNAME],
         password=data[CONF_PASSWORD],
         account_id=data.get(CONF_ACCOUNT_ID),
+        user_agent=data.get(CONF_USER_AGENT),
     )
 
     try:
@@ -95,6 +100,19 @@ async def validate_auth(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, 
         await client.close()
 
 
+def clean_user_agent(user_input: dict[str, Any]) -> str | None:
+    """The custom user agent entered ("" for none), or None if it is not valid."""
+    value = str(user_input.get(CONF_USER_AGENT) or "").strip()
+    if value and not is_valid_user_agent(value):
+        return None
+    return value
+
+
+def user_agent_options(user_agent: str) -> dict[str, Any]:
+    """Options to create an entry with: the custom user agent, if one was set."""
+    return {CONF_USER_AGENT: user_agent} if user_agent else {}
+
+
 class BCHydroConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for BC Hydro."""
 
@@ -105,6 +123,7 @@ class BCHydroConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._username: str | None = None
         self._password: str | None = None
         self._cookies: dict[str, str] | None = None
+        self._user_agent = ""
         self._accounts: list[dict[str, Any]] = []
         self._reauth_entry: config_entries.ConfigEntry | None = None
 
@@ -114,12 +133,18 @@ class BCHydroConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Handle the initial step."""
         errors: dict[str, str] = {}
 
-        if user_input is not None:
+        user_agent = None if user_input is None else clean_user_agent(user_input)
+        if user_input is not None and user_agent is None:
+            errors[CONF_USER_AGENT] = "invalid_user_agent"
+        elif user_input is not None and user_agent is not None:
             self._username = user_input[CONF_USERNAME]
             self._password = user_input[CONF_PASSWORD]
+            self._user_agent = user_agent
 
             try:
-                info = await validate_auth(self.hass, user_input)
+                info = await validate_auth(
+                    self.hass, {**user_input, CONF_USER_AGENT: user_agent}
+                )
 
                 self._cookies = info["cookies"]
                 self._accounts = info["accounts"]
@@ -141,6 +166,7 @@ class BCHydroConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_PASSWORD: self._password,
                         "cookies": info["cookies"],
                     },
+                    options=user_agent_options(user_agent),
                 )
             except BCHydroAuthError as err:
                 errors["base"] = "invalid_auth"
@@ -161,7 +187,10 @@ class BCHydroConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=STEP_USER_DATA_SCHEMA,
+            data_schema=self.add_suggested_values_to_schema(
+                STEP_USER_DATA_SCHEMA,
+                {k: v for k, v in (user_input or {}).items() if k != CONF_PASSWORD},
+            ),
             errors=errors,
         )
 
@@ -203,7 +232,9 @@ class BCHydroConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     data[CONF_ACCOUNT_NAME] = name
 
                 return self.async_create_entry(
-                    title=f"BC Hydro ({name or label})", data=data
+                    title=f"BC Hydro ({name or label})",
+                    data=data,
+                    options=user_agent_options(self._user_agent),
                 )
 
         default_name = ""
@@ -321,6 +352,7 @@ class BCHydroConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_USERNAME: self._username,
                         CONF_PASSWORD: self._password,
                         CONF_ACCOUNT_ID: account_id,
+                        CONF_USER_AGENT: entry.options.get(CONF_USER_AGENT),
                     },
                 )
 
@@ -404,14 +436,20 @@ class BCHydroOptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Step 1: how to schedule updates, and how much history to import."""
+        """Step 1: how to schedule updates, how much history, and the rest."""
         options = self.config_entry.options
-        if user_input is not None:
+        errors: dict[str, str] = {}
+        user_agent = None if user_input is None else clean_user_agent(user_input)
+        if user_input is not None and user_agent is None:
+            errors[CONF_USER_AGENT] = "invalid_user_agent"
+        elif user_input is not None and user_agent is not None:
             self._pending = {
                 CONF_UPDATE_MODE: user_input[CONF_UPDATE_MODE],
                 # The choices are offered as strings (see below), store a number.
                 "historical_days": int(user_input["historical_days"]),
                 CONF_HOME_TIME_ZONE: user_input[CONF_HOME_TIME_ZONE],
+                # "" (cleared) goes back to the default
+                CONF_USER_AGENT: user_agent,
             }
             if user_input[CONF_UPDATE_MODE] == UPDATE_MODE_INTERVAL:
                 return await self.async_step_interval()
@@ -445,9 +483,16 @@ class BCHydroOptionsFlowHandler(config_entries.OptionsFlow):
                         mode=SelectSelectorMode.LIST,
                     )
                 ),
+                # Suggested, not a default, so that clearing it really clears it
+                vol.Optional(
+                    CONF_USER_AGENT,
+                    description={"suggested_value": options.get(CONF_USER_AGENT, "")},
+                ): cv.string,
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        if user_input is not None:
+            schema = self.add_suggested_values_to_schema(schema, user_input)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
     async def async_step_daily(
         self, user_input: dict[str, Any] | None = None
@@ -506,7 +551,8 @@ class BCHydroOptionsFlowHandler(config_entries.OptionsFlow):
 
     def _save(self, step_options: dict[str, Any]) -> ConfigFlowResult:
         """Store the options, keeping the other schedule's setting for later."""
-        return self.async_create_entry(
-            title="",
-            data={**self.config_entry.options, **self._pending, **step_options},
-        )
+        options = {**self.config_entry.options, **self._pending, **step_options}
+        if not options.get(CONF_USER_AGENT):
+            # Cleared or never set: the default, so nothing to store
+            options.pop(CONF_USER_AGENT, None)
+        return self.async_create_entry(title="", data=options)

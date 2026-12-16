@@ -6,7 +6,11 @@
         "description": "Enter your BC Hydro account credentials.",
         "data": {
           "username": "Email Address",
-          "password": "Password"
+          "password": "Password",
+          "user_agent": "User agent (optional)"
+        },
+        "data_description": {
+          "user_agent": "How the integration identifies itself to BC Hydro. Leave empty for the default: bchydro-ha followed by the version."
         }
       },
       "account": {
@@ -34,7 +38,8 @@
       "captcha_required": "BC Hydro is temporarily refusing automated logins (bot protection). Your password is probably fine - please wait a few hours and try again.",
       "cannot_connect": "Failed to connect to BC Hydro. The service may be temporarily unavailable - please try again.",
       "unknown": "Unexpected error occurred",
-      "name_in_use": "That name is already used by another BC Hydro account. Please pick a different one."
+      "name_in_use": "That name is already used by another BC Hydro account. Please pick a different one.",
+      "invalid_user_agent": "Letters, digits, spaces and common symbols only (printable ASCII), up to 256 characters."
     },
     "abort": {
       "already_configured": "This account is already configured",
@@ -51,11 +56,13 @@
         "data": {
           "update_mode": "When to check",
           "historical_days": "Historical data (days)",
-          "home_time_zone": "Your home's time zone"
+          "home_time_zone": "Your home's time zone",
+          "user_agent": "User agent (optional)"
         },
         "data_description": {
           "historical_days": "How many days of historical data to import for the Energy Dashboard. Default: 7 days.",
-          "home_time_zone": "BC Hydro writes each hour in your home's local time. Choose Alberta time if your home keeps it (the East Kootenay); otherwise readings show an hour late. Changing it moves your recorded history once."
+          "home_time_zone": "BC Hydro writes each hour in your home's local time. Choose Alberta time if your home keeps it (the East Kootenay); otherwise readings show an hour late. Changing it moves your recorded history once.",
+          "user_agent": "How the integration identifies itself to BC Hydro. Leave empty for the default: bchydro-ha followed by the version."
         }
       },
       "daily": {
@@ -80,6 +87,9 @@
           "update_interval": "30 to 1440 minutes. Default: 60."
         }
       }
+    },
+    "error": {
+      "invalid_user_agent": "Letters, digits, spaces and common symbols only (printable ASCII), up to 256 characters."
     }
   },
   "entity": {

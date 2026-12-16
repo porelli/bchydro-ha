@@ -6,7 +6,11 @@
         "description": "Entrez les identifiants de votre compte BC Hydro.",
         "data": {
           "username": "Adresse courriel",
-          "password": "Mot de passe"
+          "password": "Mot de passe",
+          "user_agent": "Agent utilisateur (facultatif)"
+        },
+        "data_description": {
+          "user_agent": "Comment l’intégration s’identifie auprès de BC Hydro. Laissez vide pour la valeur par défaut : bchydro-ha suivi de la version."
         }
       },
       "account": {
@@ -34,7 +38,8 @@
       "captcha_required": "BC Hydro refuse temporairement les connexions automatiques (protection anti-robot). Votre mot de passe est probablement correct - veuillez patienter quelques heures et réessayer.",
       "cannot_connect": "Impossible de se connecter à BC Hydro. Le service est peut-être temporairement indisponible – veuillez réessayer.",
       "unknown": "Une erreur inattendue s'est produite",
-      "name_in_use": "Ce nom est déjà utilisé par un autre compte BC Hydro. Veuillez en choisir un autre."
+      "name_in_use": "Ce nom est déjà utilisé par un autre compte BC Hydro. Veuillez en choisir un autre.",
+      "invalid_user_agent": "Uniquement des lettres, chiffres, espaces et symboles courants (ASCII imprimable), 256 caractères au maximum."
     },
     "abort": {
       "already_configured": "Ce compte est déjà configuré",
@@ -51,11 +56,13 @@
         "data": {
           "update_mode": "Quand vérifier",
           "historical_days": "Données historiques (jours)",
-          "home_time_zone": "Fuseau horaire de votre domicile"
+          "home_time_zone": "Fuseau horaire de votre domicile",
+          "user_agent": "Agent utilisateur (facultatif)"
         },
         "data_description": {
           "historical_days": "Nombre de jours de données historiques à importer pour le tableau de bord Énergie. Par défaut : 7 jours.",
-          "home_time_zone": "BC Hydro inscrit chaque heure à l'heure locale de votre domicile. Choisissez l'heure de l'Alberta si votre domicile l'utilise (East Kootenay) ; sinon les relevés s'affichent avec une heure de retard. La modifier déplace une fois votre historique enregistré."
+          "home_time_zone": "BC Hydro inscrit chaque heure à l'heure locale de votre domicile. Choisissez l'heure de l'Alberta si votre domicile l'utilise (East Kootenay) ; sinon les relevés s'affichent avec une heure de retard. La modifier déplace une fois votre historique enregistré.",
+          "user_agent": "Comment l’intégration s’identifie auprès de BC Hydro. Laissez vide pour la valeur par défaut : bchydro-ha suivi de la version."
         }
       },
       "daily": {
@@ -80,6 +87,9 @@
           "update_interval": "De 30 à 1440 minutes. Par défaut : 60."
         }
       }
+    },
+    "error": {
+      "invalid_user_agent": "Uniquement des lettres, chiffres, espaces et symboles courants (ASCII imprimable), 256 caractères au maximum."
     }
   },
   "entity": {

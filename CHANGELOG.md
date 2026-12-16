@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- *User agent* option, in the setup form and on the first Configure screen: how
+  the integration identifies itself to BC Hydro. Empty (the default) keeps
+  `bchydro-ha/<version>`. Since December 16, BC Hydro resets every connection
+  whose user agent contains `bchydro-ha` (#15). Only printable ASCII is
+  accepted, up to 256 characters; the diagnostics show the user agent in use.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

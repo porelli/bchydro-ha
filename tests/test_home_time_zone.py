@@ -295,7 +295,11 @@ async def test_options_offer_the_homes_time_zone(hass: HomeAssistant, mock_confi
     await hass.config_entries.async_add(mock_config_entry)
 
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
-    defaults = {str(key): key.default() for key in result["data_schema"].schema}
+    defaults = {
+        str(key): key.default()
+        for key in result["data_schema"].schema
+        if callable(key.default)
+    }
     assert defaults["home_time_zone"] == "bc"
 
     result = await hass.config_entries.options.async_configure(

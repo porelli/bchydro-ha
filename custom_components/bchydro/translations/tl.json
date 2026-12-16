@@ -6,7 +6,11 @@
         "description": "Ilagay ang iyong mga kredensyal ng account sa BC Hydro.",
         "data": {
           "username": "Email Address",
-          "password": "Password"
+          "password": "Password",
+          "user_agent": "User agent (opsyonal)"
+        },
+        "data_description": {
+          "user_agent": "Kung paano nagpapakilala ang integration sa BC Hydro. Iwanang blangko para sa default: bchydro-ha na sinusundan ng bersyon."
         }
       },
       "account": {
@@ -34,7 +38,8 @@
       "captcha_required": "Pansamantalang tinatanggihan ng BC Hydro ang mga awtomatikong pag-login (proteksyon laban sa bot). Malamang tama ang iyong password - maghintay ng ilang oras at subukang muli.",
       "cannot_connect": "Hindi makakonekta sa BC Hydro. Maaaring pansamantalang hindi available ang serbisyo - pakisubukan muli.",
       "unknown": "May hindi inaasahang error na naganap",
-      "name_in_use": "Ginagamit na ang pangalang iyon ng ibang BC Hydro account. Pumili ng iba."
+      "name_in_use": "Ginagamit na ang pangalang iyon ng ibang BC Hydro account. Pumili ng iba.",
+      "invalid_user_agent": "Mga titik, numero, espasyo at karaniwang simbolo lamang (printable ASCII), hanggang 256 na character."
     },
     "abort": {
       "already_configured": "Naka-configure na ang account na ito",
@@ -51,11 +56,13 @@
         "data": {
           "update_mode": "Kailan susuriin",
           "historical_days": "Makasaysayang datos (araw)",
-          "home_time_zone": "Time zone ng iyong tahanan"
+          "home_time_zone": "Time zone ng iyong tahanan",
+          "user_agent": "User agent (opsyonal)"
         },
         "data_description": {
           "historical_days": "Ilang araw ng makasaysayang datos ang i-import para sa Energy Dashboard. Default: 7 araw.",
-          "home_time_zone": "Itinatala ng BC Hydro ang bawat oras sa lokal na oras ng iyong tahanan. Piliin ang oras ng Alberta kung iyon ang gamit ng iyong tahanan (East Kootenay); kung hindi, lalabas ang mga reading nang isang oras na huli. Ang pagbabago nito ay minsang maglilipat sa naitalang kasaysayan."
+          "home_time_zone": "Itinatala ng BC Hydro ang bawat oras sa lokal na oras ng iyong tahanan. Piliin ang oras ng Alberta kung iyon ang gamit ng iyong tahanan (East Kootenay); kung hindi, lalabas ang mga reading nang isang oras na huli. Ang pagbabago nito ay minsang maglilipat sa naitalang kasaysayan.",
+          "user_agent": "Kung paano nagpapakilala ang integration sa BC Hydro. Iwanang blangko para sa default: bchydro-ha na sinusundan ng bersyon."
         }
       },
       "daily": {
@@ -80,6 +87,9 @@
           "update_interval": "30 hanggang 1440 minuto. Default: 60."
         }
       }
+    },
+    "error": {
+      "invalid_user_agent": "Mga titik, numero, espasyo at karaniwang simbolo lamang (printable ASCII), hanggang 256 na character."
     }
   },
   "entity": {
