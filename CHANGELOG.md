@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0-beta1] - 2026-12-16
+
+Pre-release, offered by HACS only with pre-releases turned on.
+
 ### Added
 - *User agent* option, in the setup form and on the first Configure screen: how
   the integration identifies itself to BC Hydro. Empty (the default) keeps
