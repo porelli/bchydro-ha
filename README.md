@@ -8,6 +8,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.8%2B-blue.svg)](https://www.home-assistant.io/)
 
+> [!WARNING]
+> **Currently blocked by BC Hydro.** Since December 16, 2026, MyHydro refuses
+> every connection from this integration, without explanation. Logins fail with
+> "BC Hydro reset the login connection". See
+> [#15](https://github.com/porelli/bchydro-ha/issues/15) for updates.
+
 This custom integration allows you to monitor your BC Hydro electricity consumption and costs in Home Assistant.
 
 ## Translations
