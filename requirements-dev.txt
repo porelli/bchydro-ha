@@ -18,6 +18,9 @@ pytest>=7.4.0
 pytest-cov>=4.1.0
 pytest-asyncio>=0.21.0
 pytest-homeassistant-custom-component>=0.13.300
+# habluetooth 10 drops util.recover_adapter, which the plugin above patches at
+# setup (every test then errors); lift once the plugin catches up
+habluetooth<10
 
 # Linting (optional)
 # ruff>=0.1.0
